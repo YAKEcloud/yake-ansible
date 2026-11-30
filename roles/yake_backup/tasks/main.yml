@@ -12,8 +12,10 @@
       - yake_backup_password_file_stat.stat.exists
       - yake_backup_password_file_stat.stat.size > 0
       - not (yake_backup_vault_password_file | expanduser | realpath).startswith(yake_backup_state_dir ~ '/')
+      - yake_backup_clusterapi_dir.startswith(yake_backup_state_dir ~ '/')
     fail_msg: >-
-      Set yake_backup_vault_password_file to an existing, non-empty file outside of {{ yake_backup_state_dir }}.
+      Set yake_backup_vault_password_file to an existing, non-empty file outside of {{ yake_backup_state_dir }}
+      and keep yake_backup_clusterapi_dir inside of it.
       The backup is encrypted with it, so keep a copy of the password somewhere else, for example in a password manager.
 
 - name: Back up and upload the state

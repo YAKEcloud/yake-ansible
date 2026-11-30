@@ -17,6 +17,12 @@
 
 - name: Write the Cluster API objects
   block:
+    - name: Remove leftovers of an earlier export
+      become: true
+      ansible.builtin.file:
+        path: "{{ yake_backup_clusterapi_dir }}"
+        state: absent
+
     - name: Create the Cluster API backup directory
       become: true
       ansible.builtin.file:

@@ -44,7 +44,7 @@ yake_backup_vault_password_file: ~/.yake-backup-pass
 ansible-playbook -i localhost, -c local site.yml --tags backup
 ```
 
-The container `yake-backup` is created if it does not exist. The credentials come from `/var/lib/yake/clouds.garden.yaml`, the same OpenStack project as the garden. To store the backups in another cloud or project, point `yake_backup_clouds_file` and `yake_backup_cloud` to a `clouds.yaml` with the credentials for it. To run the backup regularly, call the playbook from cron or a systemd timer.
+The container `yake-backup` is created if it does not exist. The credentials come from `/var/lib/yake/clouds.garden.yaml`, the same OpenStack project as the garden. To store the backups in another cloud or project, set `yake_backup_clouds_file` to the path of a `clouds.yaml` with the credentials for it and `yake_backup_cloud` to the name of the entry in that file. To run the backup regularly, call the playbook from cron or a systemd timer.
 
 `clusterctl move --to-directory` pauses the clusters in `yake_backup_clusterapi_namespace` (default `default`) while it writes the objects. The role refuses to run if a cluster is already paused, and it resumes the clusters if the export fails. The export is written to `/var/lib/yake/clusterapi-backup` and removed after the archive is encrypted. Use `--skip-tags backup-clusterapi` to leave it out.
 

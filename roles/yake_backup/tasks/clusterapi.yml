@@ -1,0 +1,65 @@
+---
+- name: Get Cluster API clusters
+  ansible.builtin.command: >
+    {{ playbook_dir }}/.local/yake-kubectl --kubeconfig {{ yake_backup_management_cluster_kubeconfig }}
+    get clusters.cluster.x-k8s.io -n {{ yake_backup_clusterapi_namespace }} -o json
+  register: yake_backup_clusters
+  changed_when: false
+
+- name: Check that no cluster is paused
+  ansible.builtin.assert:
+    that: not (item.spec.paused | d(false))
+    fail_msg: "Cluster {{ item.metadata.name }} is paused, not writing the Cluster API objects"
+    quiet: true
+  loop: "{{ (yake_backup_clusters.stdout | from_json)['items'] }}"
+  loop_control:
+    label: "{{ item.metadata.name }}"
+
+- name: Write the Cluster API objects
+  block:
+    - name: Create the Cluster API backup directory
+      become: true
+      ansible.builtin.file:
+        path: "{{ yake_backup_clusterapi_dir }}"
+        owner: "{{ yake_backup_uid }}"
+        group: "{{ yake_backup_gid }}"
+        mode: "0700"
+        state: directory
+
+    - name: Write the Cluster API objects to the directory
+      ansible.builtin.command: >
+        {{ playbook_dir }}/.local/yake-clusterctl move --to-directory {{ yake_backup_clusterapi_dir }}
+        --namespace {{ yake_backup_clusterapi_namespace }} --kubeconfig {{ yake_backup_management_cluster_kubeconfig }}
+      changed_when: true
+
+    - name: Give the files to the current user
+      become: true
+      ansible.builtin.file:
+        path: "{{ yake_backup_clusterapi_dir }}"
+        owner: "{{ yake_backup_uid }}"
+        group: "{{ yake_backup_gid }}"
+        recurse: true
+
+    - name: Find the Cluster API backup files
+      ansible.builtin.find:
+        paths: "{{ yake_backup_clusterapi_dir }}"
+      register: yake_backup_clusterapi_files
+
+    - name: Check that the Cluster API backup is not empty
+      ansible.builtin.assert:
+        that: yake_backup_clusterapi_files.matched > 0
+        quiet: true
+  rescue:
+    - name: Resume the clusters
+      ansible.builtin.command: >
+        {{ playbook_dir }}/.local/yake-kubectl --kubeconfig {{ yake_backup_management_cluster_kubeconfig }}
+        patch clusters.cluster.x-k8s.io {{ item.metadata.name }} -n {{ yake_backup_clusterapi_namespace }}
+        --type merge -p '{"spec":{"paused":null}}'
+      loop: "{{ (yake_backup_clusters.stdout | from_json)['items'] }}"
+      loop_control:
+        label: "{{ item.metadata.name }}"
+      changed_when: true
+
+    - name: Abort
+      ansible.builtin.fail:
+        msg: "Writing the Cluster API objects failed, the clusters were resumed"

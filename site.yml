@@ -59,3 +59,10 @@
   roles:
     - role: gardenctl_install
       when: gardenctl_install_enabled | d(false)
+
+- name: Back up the yake state
+  hosts: "{{ hosts_yake_backup | d('all') }}"
+  tags: [backup]
+  roles:
+    - role: yake_backup
+      when: yake_backup_enabled | d(false) | bool

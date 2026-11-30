@@ -227,6 +227,10 @@ gardener_operator_managed_seeds:
       #   credentials: {}
       excess_capacity_reservation: true
 
+# === backup (site.yml --tags backup) ===
+# yake_backup_enabled: true
+# yake_backup_vault_password_file: ~/.yake-backup-pass
+
 # === cleanup ===
 cleanup_openstack_cloud: openstack
 cleanup_clouds_file: /var/lib/yake/clouds.garden.yaml

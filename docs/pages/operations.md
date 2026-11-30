@@ -24,6 +24,40 @@ Commit the resulting (still encrypted) diff normally. If you use `ansible-vault`
 
 If the vault password ever needs to be rotated, generate a new one, run `ansible-vault rekey group_vars/ci.yml`, update `.vault-pass.txt` locally, and update the `ANSIBLE_VAULT_PASSWORD` secret in the repository settings.
 
+## Backing Up the State
+
+The `yake_backup` role packs `/var/lib/yake/` (encryption key, SSH key, kubeconfigs, credentials), your `group_vars/all.yml` and a `clusterctl move --to-directory` export of the Cluster API objects into one archive. It encrypts the archive with [Ansible Vault](https://docs.ansible.com/ansible/latest/vault_guide/index.html), checks that it can be decrypted again and uploads it to a Swift container. Every run creates a new object named `<garden_url>-<UTC timestamp>.tar.gz.vault`, old ones are not deleted.
+
+The role is off by default and runs as the last play of `site.yml` once you enable it. Create a password file **outside** of `/var/lib/yake` and keep the password somewhere else as well, for example in a password manager. Without it you cannot read the backups, and a copy that only lives on the control host is lost together with it.
+
+```bash
+umask 077
+openssl rand -base64 32 > ~/.yake-backup-pass
+```
+
+```yaml
+yake_backup_enabled: true
+yake_backup_vault_password_file: ~/.yake-backup-pass
+```
+
+```bash
+ansible-playbook -i localhost, -c local site.yml --tags backup
+```
+
+The container `yake-backup` is created if it does not exist. The credentials come from `/var/lib/yake/clouds.garden.yaml`, the same OpenStack project as the garden. To store the backups in another cloud or project, point `yake_backup_clouds_file` and `yake_backup_cloud` to a `clouds.yaml` with the credentials for it. To run the backup regularly, call the playbook from cron or a systemd timer.
+
+`clusterctl move --to-directory` pauses the clusters in `yake_backup_clusterapi_namespace` (default `default`) while it writes the objects. The role refuses to run if a cluster is already paused, and it resumes the clusters if the export fails. The export is written to `/var/lib/yake/clusterapi-backup` and removed after the archive is encrypted. Use `--skip-tags backup-clusterapi` to leave it out.
+
+To restore, download the object and decrypt it:
+
+```bash
+openstack object save yake-backup <object name>
+ansible-vault decrypt --vault-password-file ~/.yake-backup-pass --output state.tar.gz <object name>
+tar -xzf state.tar.gz
+```
+
+The archive contains the directory `yake/` (with `clusterapi-backup/`) and the file `all.yml`. Restore the Cluster API objects into a new management cluster with `clusterctl move --from-directory`, see [Upgrading the kind Management Cluster](#upgrading-the-kind-management-cluster). `clusterctl move` was designed for the bootstrap case and is not a verified backup and restore tool, so snapshot the control host or its volume as well. The etcd of the garden and of the seeds is backed up separately to Swift, see [Backups](configuration.md#backups).
+
 ## Upgrading
 
 Releases follow Gardener, see [Releases](releases.md) for the versioning and the tested scope.

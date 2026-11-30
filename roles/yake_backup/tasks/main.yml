@@ -1,0 +1,137 @@
+---
+- name: Check the vault password file
+  ansible.builtin.stat:
+    path: "{{ yake_backup_vault_password_file | expanduser }}"
+  register: yake_backup_password_file_stat
+  when: yake_backup_vault_password_file | length > 0
+
+- name: Fail if the vault password file is missing or stored inside the backup
+  ansible.builtin.assert:
+    that:
+      - yake_backup_vault_password_file | length > 0
+      - yake_backup_password_file_stat.stat.exists
+      - yake_backup_password_file_stat.stat.size > 0
+      - not (yake_backup_vault_password_file | expanduser | realpath).startswith(yake_backup_state_dir ~ '/')
+    fail_msg: >-
+      Set yake_backup_vault_password_file to an existing, non-empty file outside of {{ yake_backup_state_dir }}.
+      The backup is encrypted with it, so keep a copy of the password somewhere else, for example in a password manager.
+
+- name: Back up and upload the state
+  block:
+    - name: Create a temporary directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: yake-backup.
+      register: yake_backup_tmp
+
+    - name: Set the backup file names
+      ansible.builtin.set_fact:
+        yake_backup_object_name: "{{ yake_backup_name_prefix }}-{{ lookup('pipe', 'date -u +%Y%m%dT%H%M%SZ') }}.tar.gz.vault"
+        yake_backup_archive: "{{ yake_backup_tmp.path }}/state.tar.gz"
+        yake_backup_encrypted: "{{ yake_backup_tmp.path }}/state.tar.gz.vault"
+        yake_backup_verify: "{{ yake_backup_tmp.path }}/verify.tar.gz"
+
+    - name: Write the Cluster API objects to a directory
+      ansible.builtin.import_tasks: clusterapi.yml
+      tags: [backup-clusterapi]
+
+    - name: Create the archive
+      ansible.builtin.command:
+        argv:
+          - tar
+          - --create
+          - --gzip
+          - --file
+          - "{{ yake_backup_archive }}"
+          - --directory
+          - "{{ yake_backup_state_dir | dirname }}"
+          - "{{ yake_backup_state_dir | basename }}"
+          - --directory
+          - "{{ yake_backup_config_file | dirname }}"
+          - "{{ yake_backup_config_file | basename }}"
+      register: yake_backup_tar
+      failed_when: yake_backup_tar.rc > 1
+      changed_when: true
+
+    - name: Encrypt the archive
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -m
+          - ansible
+          - vault
+          - encrypt
+          - --vault-password-file
+          - "{{ yake_backup_vault_password_file | expanduser }}"
+          - --output
+          - "{{ yake_backup_encrypted }}"
+          - "{{ yake_backup_archive }}"
+      changed_when: true
+
+    - name: Decrypt the encrypted archive to verify it
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -m
+          - ansible
+          - vault
+          - decrypt
+          - --vault-password-file
+          - "{{ yake_backup_vault_password_file | expanduser }}"
+          - --output
+          - "{{ yake_backup_verify }}"
+          - "{{ yake_backup_encrypted }}"
+      changed_when: false
+
+    - name: List the verified archive
+      ansible.builtin.command:
+        argv:
+          - tar
+          - --list
+          - --gzip
+          - --file
+          - "{{ yake_backup_verify }}"
+      register: yake_backup_listing
+      changed_when: false
+
+    - name: Fail if the archive misses the state or the configuration
+      ansible.builtin.assert:
+        that:
+          - yake_backup_listing.stdout_lines | select('match', '^' ~ (yake_backup_state_dir | basename) ~ '/') | list | length > 0
+          - (yake_backup_config_file | basename) in yake_backup_listing.stdout_lines
+        quiet: true
+
+    - name: Create the backup container
+      openstack.cloud.object_container:
+        cloud: "{{ yake_backup_cloud }}"
+        name: "{{ yake_backup_container }}"
+        state: present
+      environment:
+        OS_CLIENT_CONFIG_FILE: "{{ yake_backup_clouds_file }}"
+
+    - name: Upload the encrypted archive
+      openstack.cloud.object:
+        cloud: "{{ yake_backup_cloud }}"
+        container: "{{ yake_backup_container }}"
+        name: "{{ yake_backup_object_name }}"
+        filename: "{{ yake_backup_encrypted }}"
+        state: present
+      environment:
+        OS_CLIENT_CONFIG_FILE: "{{ yake_backup_clouds_file }}"
+
+    - name: Show the uploaded backup
+      ansible.builtin.debug:
+        msg: "Uploaded {{ yake_backup_container }}/{{ yake_backup_object_name }}"
+
+  always:
+    - name: Remove the Cluster API backup directory
+      become: true
+      ansible.builtin.file:
+        path: "{{ yake_backup_clusterapi_dir }}"
+        state: absent
+
+    - name: Remove the temporary directory
+      ansible.builtin.file:
+        path: "{{ yake_backup_tmp.path }}"
+        state: absent
+      when: yake_backup_tmp is defined and yake_backup_tmp.path is defined

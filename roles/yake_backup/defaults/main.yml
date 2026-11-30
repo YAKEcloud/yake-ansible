@@ -1,0 +1,15 @@
+---
+# Opt-in: the backup is not taken unless this is set to true
+yake_backup_enabled: false
+yake_backup_uid: "{{ ansible_facts.user_uid | string }}"
+yake_backup_gid: "{{ ansible_facts.user_gid | string }}"
+yake_backup_vault_password_file: ""
+yake_backup_state_dir: /var/lib/yake
+yake_backup_config_file: "{{ playbook_dir }}/group_vars/all.yml"
+yake_backup_management_cluster_kubeconfig: "/var/lib/yake/kubeconfig.{{ management_cluster_name | d('clusterapi') }}"
+yake_backup_clusterapi_namespace: default
+yake_backup_clusterapi_dir: "{{ yake_backup_state_dir }}/clusterapi-backup"
+yake_backup_container: yake-backup
+yake_backup_name_prefix: "{{ gardener_operator_garden_url | d('yake') }}"
+yake_backup_clouds_file: /var/lib/yake/clouds.garden.yaml
+yake_backup_cloud: openstack

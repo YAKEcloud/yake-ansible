@@ -1,4 +1,4 @@
-ansible-core==2.22.0
+ansible-core==2.22.1
 ansible-lint==26.11.1
 black==26.10.1
 flake8==7.5.0

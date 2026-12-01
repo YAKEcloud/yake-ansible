@@ -22,6 +22,7 @@ import sys
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import keystoneauth1.exceptions
@@ -54,6 +55,9 @@ API_ERRORS = (
     TimeoutError,
     OSError,
 )
+
+# Minimum age of an unused "kubernetes" load balancer security group to be an orphan.
+ORPHAN_MIN_AGE = timedelta(hours=1)
 
 SERVER_DELETE_TIMEOUT = 600
 VOLUME_DETACH_TIMEOUT = 300
@@ -117,7 +121,9 @@ class Owner:
             )
         return name == self.name
 
-    def is_own_ccm_security_group(self, sg: Any, used_by_foreign_port: bool) -> bool:
+    def is_own_ccm_security_group(
+        self, sg: Any, used_by_foreign_port: bool, used_by_own_port: bool
+    ) -> bool:
         """Security group the cloud-controller-manager created for a LB Service.
 
         Named lb-sg-<service uid>-<ns>-<svc>, description "... in cluster <name>".
@@ -127,8 +133,17 @@ class Owner:
         cluster = self.name if self.kind == "shoot" else CCM_CLUSTER_NAME
         if not (sg.description or "").endswith(f" in cluster {cluster}"):
             return False
-        # "kubernetes" is shared, so only take groups no other port still uses.
-        return self.kind == "shoot" or not used_by_foreign_port
+        if self.kind == "shoot":
+            return True
+        # "kubernetes" is shared: never take a group another network uses. An
+        # unused one is only an orphan once a cluster that is still creating its
+        # LB would have attached it, so wait for ORPHAN_MIN_AGE.
+        if used_by_foreign_port:
+            return False
+        if used_by_own_port:
+            return True
+        created = datetime.fromisoformat(sg.created_at) if sg.created_at else None
+        return created is not None and datetime.now(UTC) - created > ORPHAN_MIN_AGE
 
     def matches_server(self, name: str | None) -> bool:
         """Machine names: CAPI/CAPO and Gardener machine-controller-manager."""
@@ -240,18 +255,19 @@ def gather(conn: Any, owners: list[Owner]) -> dict[str, list[Any]]:
         if any(g.name in o.server_group_names for o in owners)
     ]
     all_ports = list(conn.network.ports(**scope))
-    foreign_sg_ids = {
-        sg_id
-        for p in all_ports
-        if p.network_id not in network_ids
-        for sg_id in p.security_group_ids or []
-    }
+    foreign_sg_ids: set[str] = set()
+    own_sg_ids: set[str] = set()
+    for p in all_ports:
+        target = own_sg_ids if p.network_id in network_ids else foreign_sg_ids
+        target.update(p.security_group_ids or [])
     security_groups = [
         g
         for g in conn.network.security_groups(**scope)
         if any(
             o.matches_security_group(g.name)
-            or o.is_own_ccm_security_group(g, g.id in foreign_sg_ids)
+            or o.is_own_ccm_security_group(
+                g, g.id in foreign_sg_ids, g.id in own_sg_ids
+            )
             for o in owners
         )
     ]
@@ -369,6 +385,8 @@ class Cleaner:
         self.conn.load_balancer.wait_for_delete(lb, wait=LOADBALANCER_DELETE_TIMEOUT)
 
     def remove_router_interface(self, port: Any) -> None:
+        if not port.fixed_ips:
+            raise openstack.exceptions.SDKException("router port has no fixed_ips")
         self.conn.network.remove_interface_from_router(
             port.device_id, subnet_id=port.fixed_ips[0]["subnet_id"]
         )

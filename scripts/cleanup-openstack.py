@@ -24,7 +24,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
+import keystoneauth1.exceptions
 import openstack
+import openstack.exceptions
 
 # Namespace of the CAPO Cluster object (roles/clusterapi_cluster/tasks/create.yml).
 # CAPO names its resources "<prefix>-cluster-<namespace>-<cluster name>".
@@ -44,6 +46,14 @@ ROUTER_PORT_OWNERS = {
     "network:router_interface_distributed",
     "network:ha_router_replicated_interface",
 }
+
+# Everything the SDK, keystoneauth, the network layer or our own waits can raise.
+API_ERRORS = (
+    openstack.exceptions.SDKException,
+    keystoneauth1.exceptions.ClientException,
+    TimeoutError,
+    OSError,
+)
 
 SERVER_DELETE_TIMEOUT = 600
 VOLUME_DETACH_TIMEOUT = 300
@@ -106,6 +116,19 @@ class Owner:
                 )
             )
         return name == self.name
+
+    def is_own_ccm_security_group(self, sg: Any, used_by_foreign_port: bool) -> bool:
+        """Security group the cloud-controller-manager created for a LB Service.
+
+        Named lb-sg-<service uid>-<ns>-<svc>, description "... in cluster <name>".
+        """
+        if not re.match(r"lb-sg-[0-9a-f-]{36}-", sg.name or ""):
+            return False
+        cluster = self.name if self.kind == "shoot" else CCM_CLUSTER_NAME
+        if not (sg.description or "").endswith(f" in cluster {cluster}"):
+            return False
+        # "kubernetes" is shared, so only take groups no other port still uses.
+        return self.kind == "shoot" or not used_by_foreign_port
 
     def matches_server(self, name: str | None) -> bool:
         """Machine names: CAPI/CAPO and Gardener machine-controller-manager."""
@@ -216,10 +239,21 @@ def gather(conn: Any, owners: list[Owner]) -> dict[str, list[Any]]:
         for g in conn.compute.server_groups()
         if any(g.name in o.server_group_names for o in owners)
     ]
+    all_ports = list(conn.network.ports(**scope))
+    foreign_sg_ids = {
+        sg_id
+        for p in all_ports
+        if p.network_id not in network_ids
+        for sg_id in p.security_group_ids or []
+    }
     security_groups = [
         g
         for g in conn.network.security_groups(**scope)
-        if any(o.matches_security_group(g.name) for o in owners)
+        if any(
+            o.matches_security_group(g.name)
+            or o.is_own_ccm_security_group(g, g.id in foreign_sg_ids)
+            for o in owners
+        )
     ]
     routers = [
         r
@@ -236,7 +270,6 @@ def gather(conn: Any, owners: list[Owner]) -> dict[str, list[Any]]:
         or any(o.is_own_ccm_lb(lb, network_ids, subnet_ids) for o in owners)
     ]
 
-    all_ports = list(conn.network.ports(**scope))
     # Router interfaces/DHCP/gateway ports are managed by Neutron itself.
     own_ports = [
         p
@@ -298,7 +331,7 @@ class Cleaner:
         for item in items:
             try:
                 delete(item)
-            except Exception as exc:
+            except API_ERRORS as exc:
                 msg = f"[{kind}] {label(item)} ({item.id}): {exc}"
                 print(f"  ERROR {msg}", file=sys.stderr)
                 self.errors.append(msg)
@@ -350,7 +383,7 @@ def cleanup(conn: Any, owned: dict[str, list[Any]], dry_run: bool) -> list[str]:
         for s in owned["servers"]:
             try:
                 c.wait_server(s)
-            except Exception as exc:
+            except API_ERRORS as exc:
                 msg = f"[server] wait for {s.name} ({s.id}): {exc}"
                 print(f"  ERROR {msg}", file=sys.stderr)
                 c.errors.append(msg)
@@ -492,7 +525,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         conn = openstack.connect(cloud=args.cloud, insecure=args.insecure)
         conn.authorize()
-    except Exception as exc:
+    except API_ERRORS as exc:
         print(
             f"Could not authenticate to OpenStack: {exc}\n"
             "Set OS_CLOUD or pass --cloud <name>.",
@@ -513,7 +546,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         owned = gather(conn, owners)
-    except Exception as exc:
+    except API_ERRORS as exc:
         print(f"Could not list the resources: {exc}", file=sys.stderr)
         return 2
     print("Found: " + ", ".join(f"{len(v)} {k}" for k, v in owned.items() if v))
@@ -524,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
         preserve = ["SOA", "NS", *(t.upper() for t in args.preserve_dns_type or [])]
         try:
             errors += cleanup_dns(conn, args.garden_url, preserve, args.dry_run)
-        except Exception as exc:
+        except API_ERRORS as exc:
             # The zone or its record sets could not be listed.
             print(f"Could not list the DNS records: {exc}", file=sys.stderr)
             dns_listing_failed = True

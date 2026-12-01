@@ -454,7 +454,8 @@ workers:
 ```yaml
 settings:
   excess_capacity_reservation: true  # reserve capacity for shoot control planes
-  backup:                             # optional, enables etcd backups for shoots on this seed
+  enable_zonal_ingress: true         # enable zonal ingress for the seed (https://gardener.cloud/docs/gardener/seed_settings/#zonal-ingress)
+  backup:                            # optional, enables etcd backups for shoots on this seed
     provider: openstack
     region: region-a
     credentials:
@@ -466,6 +467,8 @@ settings:
       applicationCredentialName: "..."
       applicationCredentialSecret: "..."
 ```
+
+The internal seed's zonal ingress is controlled by `gardener_operator_enable_zonal_ingress`.
 
 ### Backups
 

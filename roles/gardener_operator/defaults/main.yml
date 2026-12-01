@@ -215,6 +215,9 @@ gardener_operator_internal_seed_backup_bucket_name: gardener-internal-seed
 gardener_operator_internal_seed_backup_credentials: ""
 # Activate this only on hosts with more than 16Gi of RAM.
 gardener_operator_internal_seed_excess_capacity_reservation: "false"
+# Deactivate this if you want a single default Istio ingress gateway deployed,
+# spanning all availability zones
+gardener_operator_enable_zonal_ingress: true
 
 gardener_operator_garden_cluster_admin_email: admin@example.com
 
@@ -343,3 +346,4 @@ gardener_operator_managed_seeds:
       #   # applicationCredentialSecret: "secret-a"
       #   # s3ForcePathStyle: true
       excess_capacity_reservation: true
+      enable_zonal_ingress: true

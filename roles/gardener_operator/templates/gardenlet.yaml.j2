@@ -233,6 +233,8 @@ spec:
           loadBalancerServices:
             annotations:
               loadbalancer.openstack.org/class: floatingPool
+            zonalIngress:
+              enabled: {{ gardener_operator_enable_zonal_ingress | d(true) | bool | lower }}
           excessCapacityReservation:
             enabled: {{ gardener_operator_internal_seed_excess_capacity_reservation | bool | lower }}
           scheduling:

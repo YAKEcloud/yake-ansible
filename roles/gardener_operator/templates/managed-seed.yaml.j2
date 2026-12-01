@@ -298,6 +298,9 @@ spec:
               visible: true
             excessCapacityReservation:
               enabled: {{ item.settings.excess_capacity_reservation | bool | lower }}
+            loadBalancerServices:
+              zonalIngress:
+                enabled: {{ item.settings.enable_zonal_ingress | d(true) | bool | lower }}
     deployment:
 {% if gardener_operator_proxy_env | d({}) | length > 0 %}
       env:

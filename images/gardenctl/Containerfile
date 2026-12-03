@@ -5,7 +5,7 @@ COPY --chmod=0755 entrypoint.sh /entrypoint.sh
 # renovate: datasource=github-releases depName=gardener/gardenctl-v2
 ARG VERSION=v2.20.0
 # renovate: datasource=github-releases depName=gardener/gardenlogin
-ARG GARDENLOGIN_VERSION=v0.11.0
+ARG GARDENLOGIN_VERSION=v0.12.0
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
 ARG KUBECTL_VERSION=v1.37.3
 # Upstream publishes no checksums for gardenctl and gardenlogin.

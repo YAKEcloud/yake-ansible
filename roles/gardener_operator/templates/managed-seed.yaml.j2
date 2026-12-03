@@ -242,6 +242,9 @@ spec:
           backup:
             provider: {{ item.settings.backup.provider | to_json }}
             region: {{ item.settings.backup.region | to_json }}
+{% if 'bucket_name' in item.settings.backup and item.settings.backup.bucket_name %}
+            bucketName: {{ item.settings.backup.bucket_name }}
+{% endif %}
             credentialsRef:
               apiVersion: v1
               kind: Secret

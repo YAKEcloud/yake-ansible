@@ -461,6 +461,7 @@ settings:
   backup:                            # optional, enables etcd backups for shoots on this seed
     provider: openstack
     region: region-a
+    bucket_name: my-bucket           # optional, specify the bucket name (defaults to seed's UID)
     credentials:
       authURL: "..."
       tenantName: "..."

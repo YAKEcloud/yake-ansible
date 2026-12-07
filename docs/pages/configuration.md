@@ -497,6 +497,9 @@ openstack:
   project_name: "seed-project"
   domain_name: "my-domain"
   region_name: "region-a"
+  zones:  # optional, the AZs into which the seed cluster is deployed
+    - az1
+    - az2
   application_credential_id: "..."
   application_credential_name: "yake-seed-a"
   application_credential_secret: "..."

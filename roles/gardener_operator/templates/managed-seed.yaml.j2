@@ -293,6 +293,9 @@ spec:
           provider:
             type: openstack
             region: {{ item.openstack.region_name | to_json }}
+{% if 'zones' in item.openstack and item.openstack.zones %}
+            zones: {{ item.openstack.zones | to_json }}
+{% endif %}
           settings:
             scheduling:
               visible: true

@@ -22,7 +22,9 @@ spec:
 {% if sc.type is defined and sc.type %}
           type: {{ sc.type | to_json }}
 {% endif %}
+{% if sc.availability is defined and sc.availability %}
           availability: {{ sc.availability | to_json }}
+{% endif %}
 {% endfor %}
     constraints:
       floatingPools:

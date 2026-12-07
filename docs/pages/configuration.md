@@ -283,7 +283,8 @@ Extension versions are managed by Renovate and follow their respective upstream 
 | `gardener_operator_shoot_oidc_service_version` | see defaults | Shoot OIDC service extension version (deployed only when `gardener_operator_shoot_oidc_service_enabled` is `true`, default `false`). |
 | `gardener_operator_backup_s3_version` | see defaults | S3 backup extension version (deployed only when a backup provider is set to `S3`). |
 
-The storage class that the OpenStack provider extension creates for shoot control planes is set with `gardener_operator_provider_openstack_storageclass_name` (default: `default`), `..._storageclass_type` and `..._storageclass_zone` (default: `nova`). Raw Helm values for the extension can be passed with `gardener_operator_provider_openstack_helm_values`.
+The storage class that the OpenStack provider extension creates for shoot control planes is set with `gardener_operator_provider_openstack_storageclass_name` (default: `default`), `..._storageclass_type` and `..._storageclass_zone` (default: `nova`). If you want to omit the availability zone for the storage class and let kubernetes pick one on a per PV basis according to the cluster topology, set `gardener_operator_provider_openstack_storageclass_zone` to an empty string (`""`). Be aware that this cannot be changed on existing storage classes, because the underlying field is immutable. The existing storage class would need to be deleted, so that it could be recreated with the new parameter.
+Raw Helm values for the extension can be passed with `gardener_operator_provider_openstack_helm_values`.
 
 OS types to deploy are controlled by `gardener_operator_os_types` (default: `[gardenlinux]`). Add `ubuntu` to also support Ubuntu-based worker nodes.
 
@@ -340,7 +341,7 @@ gardener_operator_cloudprofiles:
       - name: ssd
         default: "true"
         type: ssd
-        availability: nova
+        availability: nova  # set this to an empty string (`""`) to omit defining an availability zone for the storage class and let kubernetes decide by cluster topology. Be aware, that changing this cannot update existing storage classes
     floating_pools:
       - name: public
     loadbalancer_providers:

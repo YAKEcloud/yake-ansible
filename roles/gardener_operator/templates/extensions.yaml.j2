@@ -84,7 +84,9 @@ parameters:
 {% if gardener_operator_provider_openstack_storageclass_type is defined and gardener_operator_provider_openstack_storageclass_type %}
   type: {{ gardener_operator_provider_openstack_storageclass_type }}
 {% endif %}
+{% if gardener_operator_provider_openstack_storageclass_zone is defined and gardener_operator_provider_openstack_storageclass_zone %}
   availability: {{ gardener_operator_provider_openstack_storageclass_zone }}
+{% endif %}
 reclaimPolicy: Delete
 ---
 apiVersion: operator.gardener.cloud/v1alpha1

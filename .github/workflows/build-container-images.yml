@@ -40,7 +40,7 @@ jobs:
           - image: helm
             version: v4.3.3  # renovate: datasource=github-releases depName=helm/helm
           - image: clusterctl
-            version: v1.14.4  # renovate: datasource=github-releases depName=kubernetes-sigs/cluster-api
+            version: v1.14.5  # renovate: datasource=github-releases depName=kubernetes-sigs/cluster-api
           - image: gardenctl
             version: v2.20.0  # renovate: datasource=github-releases depName=gardener/gardenctl-v2
           - image: kind

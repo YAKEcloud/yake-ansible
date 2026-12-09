@@ -8,6 +8,20 @@ spec:
 {% if project.namespace | d('') | length > 0 %}
   namespace: {{ project.namespace | to_json }}
 {% endif %}
+{% if project.tolerations | d({}) | length > 0 %}
+  tolerations:
+{% for kind in ['defaults', 'whitelist'] %}
+{% if project.tolerations[kind] | d([]) | length > 0 %}
+    {{ kind }}:
+{% for t in project.tolerations[kind] %}
+      - key: {{ t.key | to_json }}
+{% if t.value is defined %}
+        value: {{ t.value | string | to_json }}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% endif %}
   members:
 {% for member in project.members %}
     - apiGroup: rbac.authorization.k8s.io

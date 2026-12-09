@@ -120,6 +120,7 @@ clusterapi_cluster_worker_machine_deployments:
 #   failure_domain: nova2
 #   root_volume_failure_domain: cinder1
 #   image_id: "{{ clusterapi_cluster_openstack_image_id }}"
+clusterapi_cluster_rollout_wait_timeout_seconds: 3600
 clusterapi_cluster_worker_machine_flavor: "SCS-4V-8"
 
 # Set to false for flavors that include local storage (e.g. local NVMe).

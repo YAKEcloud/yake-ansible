@@ -552,6 +552,45 @@
     wait: true
     wait_timeout: 300
 
+- name: Wait until the control plane machines are rolled out
+  kubernetes.core.k8s_info:
+    kubeconfig: "/var/lib/yake/kubeconfig.{{ clusterapi_cluster_management_cluster_name }}"
+    api_version: controlplane.cluster.x-k8s.io/v1beta2
+    kind: KubeadmControlPlane
+    namespace: default
+    name: "{{ clusterapi_cluster_name }}-control-plane"
+  register: result_kcp_rollout  # noqa: var-naming[no-role-prefix]
+  vars:
+    _kcp: "{{ result_kcp_rollout.resources | first | d({}) }}"
+  until: >-
+    _kcp.status.observedGeneration | d(0) == _kcp.metadata.generation | d(-1) and
+    _kcp.status.replicas | d(0) == _kcp.spec.replicas and
+    _kcp.status.upToDateReplicas | d(0) == _kcp.spec.replicas and
+    _kcp.status.availableReplicas | d(0) == _kcp.spec.replicas
+  retries: "{{ (clusterapi_cluster_rollout_wait_timeout_seconds | int / 15) | round(0, 'ceil') | int }}"
+  delay: 15
+
+- name: Wait until the worker machines are rolled out
+  kubernetes.core.k8s_info:
+    kubeconfig: "/var/lib/yake/kubeconfig.{{ clusterapi_cluster_management_cluster_name }}"
+    api_version: cluster.x-k8s.io/v1beta2
+    kind: MachineDeployment
+    namespace: default
+    name: "{{ clusterapi_cluster_name }}-{{ item.name }}"
+  register: result_md_rollout  # noqa: var-naming[no-role-prefix]
+  vars:
+    _md: "{{ result_md_rollout.resources | first | d({}) }}"
+  until: >-
+    _md.status.observedGeneration | d(0) == _md.metadata.generation | d(-1) and
+    _md.status.replicas | d(0) == _md.spec.replicas and
+    _md.status.upToDateReplicas | d(0) == _md.spec.replicas and
+    _md.status.readyReplicas | d(0) == _md.spec.replicas
+  retries: "{{ (clusterapi_cluster_rollout_wait_timeout_seconds | int / 15) | round(0, 'ceil') | int }}"
+  delay: 15
+  loop: "{{ clusterapi_cluster_worker_machine_deployments }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Include secrets encryption migration tasks
   ansible.builtin.include_tasks: encryption-migrate.yml
   when: clusterapi_cluster_secrets_encryption_enabled | bool

@@ -94,6 +94,8 @@ gardener_operator_dex:
 # Use "ca" to sign with a CA instead of ACME. Without a certificate and key, a
 # self-signed CA is generated (see docs/pages/configuration.md).
 # gardener_operator_shoot_cert_service_issuer_type: ca
+# For a private ACME authority (no internet access), also set acme_server to its directory URL,
+# acme_ca_certificates to its root certificate and acme_precheck_nameservers to resolvers of the site.
 gardener_operator_shoot_cert_service_acme_email: "operations@example.com"
 gardener_operator_shoot_cert_service_acme_server: "https://acme-staging-v02.api.letsencrypt.org/directory"
 

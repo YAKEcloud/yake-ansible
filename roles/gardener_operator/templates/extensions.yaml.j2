@@ -17,11 +17,11 @@
 {% endif %}
             name: garden
 {% if gardener_operator_shoot_cert_service_issuer_type == 'acme' %}
-{% if gardener_operator_shoot_cert_service_ca_certificates | d('') %}
+{% if gardener_operator_shoot_cert_service_acme_ca_certificates | d('') %}
           caCertificates: |
-{{ gardener_operator_shoot_cert_service_ca_certificates | indent(12, true) }}
+{{ gardener_operator_shoot_cert_service_acme_ca_certificates | indent(12, true) }}
 {% endif %}
-          precheckNameservers: {{ gardener_operator_shoot_cert_service_precheck_nameservers | to_json }}
+          precheckNameservers: {{ gardener_operator_shoot_cert_service_acme_precheck_nameservers | to_json }}
 {% else %}
           caCertificates: null
           precheckNameservers: null

@@ -193,9 +193,7 @@ spec:
     gardener:
       clusterIdentity: {{ gardener_operator_cluster_name }}
       gardenerAPIServer:
-{% if gardener_operator_shoot_admin_kubeconfig_max_expiration | d('') | length > 0 %}
-        shootAdminKubeconfigMaxExpiration: {{ gardener_operator_shoot_admin_kubeconfig_max_expiration }}
-{% endif %}
+        shootAdminKubeconfigMaxExpiration: {{ (gardener_operator_shoot_admin_kubeconfig_max_expiration | d('') or none) | to_json }}
         admissionPlugins:
         - name: ShootVPAEnabledByDefault
         featureGates:

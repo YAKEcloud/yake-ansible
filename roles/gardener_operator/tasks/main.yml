@@ -31,10 +31,15 @@
 
 - name: Check the format of the root certificates of the ACME authority
   ansible.builtin.assert:
-    that: gardener_operator_shoot_cert_service_acme_ca_certificates | d('') | length == 0 or
-      '-----BEGIN CERTIFICATE-----' in gardener_operator_shoot_cert_service_acme_ca_certificates
-    fail_msg: gardener_operator_shoot_cert_service_acme_ca_certificates must be a PEM bundle with the root certificate(s) of the ACME authority.
+    that:
+      - gardener_operator_shoot_cert_service_acme_ca_certificates | regex_findall('-----BEGIN CERTIFICATE-----') | length > 0
+      - gardener_operator_shoot_cert_service_acme_ca_certificates | regex_findall('-----BEGIN CERTIFICATE-----') | length ==
+        gardener_operator_shoot_cert_service_acme_ca_certificates | regex_findall('-----END CERTIFICATE-----') | length
+    fail_msg: gardener_operator_shoot_cert_service_acme_ca_certificates must be a PEM bundle with complete certificates (BEGIN and END line) of the ACME authority.
     quiet: true
+  when:
+    - gardener_operator_shoot_cert_service_issuer_type == 'acme'
+    - gardener_operator_shoot_cert_service_acme_ca_certificates | d('') | length > 0
 
 - name: Read the root certificates of the ACME authority
   community.crypto.x509_certificate_info:

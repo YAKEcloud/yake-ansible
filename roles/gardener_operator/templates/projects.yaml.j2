@@ -11,7 +11,9 @@ spec:
 {% if project.tolerations | d({}) | length > 0 %}
   tolerations:
 {% for kind in ['defaults', 'whitelist'] %}
-{% if project.tolerations[kind] | d([]) | length > 0 %}
+{% if project.tolerations[kind] is defined and project.tolerations[kind] is not none and project.tolerations[kind] | length == 0 %}
+    {{ kind }}: null
+{% elif project.tolerations[kind] | d([]) | length > 0 %}
     {{ kind }}:
 {% for t in project.tolerations[kind] %}
       - key: {{ t.key | to_json }}

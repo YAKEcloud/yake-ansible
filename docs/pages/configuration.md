@@ -267,6 +267,8 @@ gardener_operator_dex:
 
 Additional Gardener projects are created from `gardener_operator_projects` (default: `[]`). The project `seeds` that hosts the managed seeds is configured with `gardener_operator_managed_seeds_project`; its members default to the admin email above.
 
+Each entry can carry `tolerations` with `defaults` (added to every shoot of the project) and `whitelist` (tolerations a shoot may set), written to `spec.tolerations` of the `Project`. Entries are `{key, value}` (`value` optional).
+
 ### OpenStack Credentials
 
 Used for the Gardener control plane, DNS, and backup integration.
@@ -477,6 +479,9 @@ Each entry in `gardener_operator_managed_seeds` creates a shoot cluster and regi
 | `internal_domain` | No | Internal domain of the seed (default: `internal.<gardener_operator_garden_url>`). |
 | `workers_cidr` | No | Worker subnet CIDR (default: `100.96.0.0/16`). Mutually exclusive with `subnet_pool`. |
 | `subnet_pool` | No | Allocate the worker subnet from an OpenStack subnet pool instead of using an explicit CIDR. |
+| `taints` | No | List of `{key, value}` taints of the seed (`value` optional). Only shoots that tolerate them are scheduled on the seed. Default: none. |
+| `labels` | No | Additional labels of the seed, matched by the `seedSelector` of shoots. Added to `name` and `yake.cloud/generate-controlplane-cert`. |
+| `visible` | No | Whether the scheduler considers the seed (default: `true`). |
 | `openstack` | Yes | OpenStack credentials for this seed (see below). |
 | `workers` | Yes | List of worker pool configurations (see below). |
 | `settings` | Yes | Seed settings (see below). |
@@ -544,6 +549,34 @@ settings:
       applicationCredentialName: "..."
       applicationCredentialSecret: "..."
 ```
+
+**A seed reserved for one project:**
+
+A seed in the OpenStack project of an organisation gets a taint of its own. The Gardener project of that organisation tolerates the taint by default, so its shoots run on this seed (the `ShootTolerationRestriction` admission plugin adds the defaults). Shoots of other projects do not tolerate the taint and are never scheduled there.
+
+```yaml
+gardener_operator_managed_seeds:
+  - name: seed-org-a
+    taints:
+      - key: yake.cloud/project
+        value: org-a
+    # other fields as above, openstack.project_name is the project of org-a
+
+gardener_operator_projects:
+  - name: org-a
+    tolerations:
+      defaults:
+        - key: yake.cloud/project
+          value: org-a
+      whitelist:
+        - key: yake.cloud/project
+          value: org-a
+    members:
+      - email: "admin@org-a.example"
+        role: admin
+```
+
+The scheduler still picks any seed the shoot tolerates, so shoots of `org-a` can also land on a seed without taint. To bind them exclusively, set a `seedSelector` on the shoots (matching `labels` of the seed) or make all other seeds invisible or tainted.
 
 The internal seed's zonal ingress is controlled by `gardener_operator_enable_zonal_ingress`.
 

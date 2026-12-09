@@ -237,7 +237,19 @@ spec:
           labels:
             name: {{ item.name }}
             yake.cloud/generate-controlplane-cert: "true"
+{% for k, v in (item.labels | d({})).items() %}
+            {{ k | string | to_json }}: {{ v | string | to_json }}
+{% endfor %}
         spec:
+{% if item.taints | d([]) | length > 0 %}
+          taints:
+{% for taint in item.taints %}
+            - key: {{ taint.key | to_json }}
+{% if taint.value is defined %}
+              value: {{ taint.value | string | to_json }}
+{% endif %}
+{% endfor %}
+{% endif %}
 {% if item.settings.backup | d({}) | length > 0 %}
           backup:
             provider: {{ item.settings.backup.provider | to_json }}
@@ -301,7 +313,7 @@ spec:
 {% endif %}
           settings:
             scheduling:
-              visible: true
+              visible: {{ item.visible | d(true) | bool | lower }}
             excessCapacityReservation:
               enabled: {{ item.settings.excess_capacity_reservation | bool | lower }}
             loadBalancerServices:

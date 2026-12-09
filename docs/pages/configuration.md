@@ -97,6 +97,7 @@ The garden cluster is provisioned by the `clusterapi_cluster` role on OpenStack.
 | `clusterapi_cluster_root_volume_availability_zone` | first availability zone | Availability zone of the root volumes. |
 | `clusterapi_cluster_openstack_availability_zones` | `[nova]` | List of availability zones for control plane nodes. |
 | `clusterapi_cluster_csi_snapshotter_enabled` | `false` | Deploy the CSI snapshotter. Requires VolumeSnapshot CRDs and a SnapshotClass to be installed separately. |
+| `clusterapi_cluster_rollout_wait_timeout_seconds` | `3600` | How long the run waits, per resource, for the control plane and each worker deployment to finish rolling out (all Machines up to date and ready). It continues as soon as that is the case; a rollout that does not finish in time fails the run. Raise it for large pools. |
 
 Control plane and worker nodes are placed in OpenStack server groups with a `soft-anti-affinity` policy. This is controlled by `clusterapi_cluster_control_plane_server_group_enabled`, `clusterapi_cluster_worker_server_group_enabled` and the matching `..._server_group_policy` variables.
 

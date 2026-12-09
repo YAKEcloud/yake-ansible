@@ -48,6 +48,15 @@ The container `yake-backup` is created if it does not exist. The credentials com
 
 `clusterctl move --to-directory` pauses the clusters in `yake_backup_clusterapi_namespace` (default `default`) while it writes the objects. The role refuses to run if a cluster is already paused, and it resumes the clusters if the export fails. The export is written to `/var/lib/yake/clusterapi-backup` and removed after the archive is encrypted. Use `--skip-tags backup-clusterapi` to leave it out.
 
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `yake_backup_state_dir` | `/var/lib/yake` | Directory with the state that is packed. |
+| `yake_backup_config_file` | `group_vars/all.yml` of the playbook | Configuration file that is added to the archive. |
+| `yake_backup_management_cluster_kubeconfig` | `/var/lib/yake/kubeconfig.<management cluster name>` | Kubeconfig used for the Cluster API export. |
+| `yake_backup_clusterapi_dir` | `<state dir>/clusterapi-backup` | Temporary directory of the Cluster API export. It must be inside the state dir. |
+| `yake_backup_container` | `yake-backup` | Name of the Swift container. |
+| `yake_backup_name_prefix` | `gardener_operator_garden_url` or `yake` | Prefix of the object names. |
+
 To restore, download the object and decrypt it:
 
 ```bash

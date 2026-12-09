@@ -11,6 +11,17 @@ Versions are not listed on this page. They are pinned in the `defaults/main.yml`
 | `yake_install_method` | `docker` | How tools are installed: `docker` runs them as containers, `binary` downloads static binaries to `.local/`. |
 | `proxy_env` | `{}` | Proxy environment variables passed to all components. Set `http_proxy`, `https_proxy`, and `no_proxy` as needed. |
 
+### Common Role Variables
+
+Every role that runs commands on the control host has the same set of variables, prefixed with the role name (`kubectl_install_`, `helm_install_`, `clusterctl_install_`, `clusterapi_install_`, `gardenctl_install_`, `management_cluster_`, `clusterapi_cluster_`, `gardener_operator_`, `yake_backup_` for `uid` and `gid`). The defaults fit a normal setup, so you rarely set them.
+
+| Variable suffix | Default | Description |
+|-----------------|---------|-------------|
+| `_become` | `false` | Run the role's tasks with privilege escalation. |
+| `_uid`, `_gid` | user of the Ansible run | User and group ID the container-based tools run as, so that files in `/var/lib/yake/` belong to you. |
+| `_proxy_env` | `proxy_env` | Proxy environment of the role. Set `proxy_env` once instead. |
+| `_method` | `yake_install_method` | Install method of the tool (`docker` or `binary`), for `kubectl_install`, `helm_install`, `clusterctl_install`, `gardenctl_install` and `management_cluster_kind`. |
+
 ### Tool Versions
 
 The `kubectl_install`, `helm_install`, and `clusterctl_install` roles provide the CLI tools. With `yake_install_method: docker` they run as the container images `ghcr.io/yakecloud/<tool>`; with `binary` the matching static binaries are downloaded to `.local/`.
@@ -23,7 +34,7 @@ The `kubectl_install`, `helm_install`, and `clusterctl_install` roles provide th
 
 Each role also exposes `<role>_container_registry` (default `ghcr.io`) and `<role>_container_image` (`yakecloud/kubectl`, `yakecloud/helm`, `yakecloud/clusterctl`) to pull the images from a different registry.
 
-`clusterapi_install_capi_version` (`v1.14.4`, core, kubeadm bootstrap and control plane) and `clusterapi_install_capo_version` (`v0.15.1`, OpenStack) pin the Cluster API providers for `clusterctl init` and `clusterctl upgrade apply`. CAPO must match the vendored ORC manifest. The two pins are used independently by `clusterctl init`: an empty pin lets only that provider float to the latest version. With both pins set, `clusterctl upgrade apply` only runs if an installed provider differs from its pin. If either pin is empty, it runs on every playbook run and upgrades all providers to the latest versions of `clusterapi_install_contract` (default `v1beta2`).
+`clusterapi_install_capi_version` (core, kubeadm bootstrap and control plane) and `clusterapi_install_capo_version` (OpenStack) pin the Cluster API providers for `clusterctl init` and `clusterctl upgrade apply`. CAPO must match the vendored ORC manifest. The two pins are used independently by `clusterctl init`: an empty pin lets only that provider float to the latest version. With both pins set, `clusterctl upgrade apply` only runs if an installed provider differs from its pin. If either pin is empty, it runs on every playbook run and upgrades all providers to the latest versions of `clusterapi_install_contract` (default `v1beta2`).
 
 With the `binary` method the downloads of kubectl, Helm and kind are verified against the published sha256 files. clusterctl, gardenctl and gardenlogin publish none and are not verified. Binaries are kept per version (`.local/<tool>-<version>`), so a version change takes effect.
 
@@ -35,6 +46,8 @@ The optional `gardenctl_install` role (tag `gardenctl`) is disabled by default. 
 | `gardenctl_install_version` | see defaults | gardenctl version (container image tag). |
 | `gardenctl_install_garden_name` | `garden` | Identity of the garden in `gardenctl-v2.yaml`. |
 | `gardenctl_install_garden_kubeconfig` | `/var/lib/yake/gardener-operator/kubeconfig.vgarden` | Kubeconfig of the virtual garden. It grants admin access. |
+| `gardenctl_install_gardenlogin_version` | see defaults | gardenlogin version. Only used by the `binary` method, the container image pins its own version. |
+| `gardenctl_install_home` | `/var/lib/yake/gardenctl` (`docker`), home directory (`binary`) | Directory of the gardenctl configuration. |
 
 The default `gardenctl-v2.yaml` is only written if it does not exist yet, so manual changes are kept.
 
@@ -48,11 +61,14 @@ Configured via the `management_cluster` role.
 | `management_cluster_name` | `clusterapi` | Name of the management cluster and prefix for its kubeconfig. |
 | `management_cluster_kind_version` | see defaults | Version of the kind tool (`ghcr.io/yakecloud/kind`). |
 | `management_cluster_kind_cluster_version` | see defaults | Kubernetes version for the kind node image (`kindest/node`). |
+| `management_cluster_kind_cluster_image` | `kindest/node:<cluster version>` | Full node image of the kind cluster. Set it to pull the image from a registry of your own. |
+| `management_cluster_kind_registry` / `management_cluster_kind_image` | `ghcr.io` / `yakecloud/kind` | Registry and image of the kind tool container (`docker` method). |
 | `management_cluster_kind_upgrade` | `false` | Opt-in: replace a kind cluster running an older Kubernetes version than `management_cluster_kind_cluster_version` (see [Upgrading the kind Management Cluster](operations.md#upgrading-the-kind-management-cluster)). |
 | `management_cluster_kind_upgrade_namespace` | `default` | Namespace of the Cluster API objects that are backed up and restored. |
 | `management_cluster_kind_upgrade_backup_dir` | `/var/lib/yake/backup` | Directory for the backups. |
 | `management_cluster_kind_cluster_api_server_address` | `127.0.0.1` | Address the kind API server listens on. |
 | `management_cluster_k3s_version` | see defaults | k3s version when using the k3s engine, with or without a leading `v`. `+k3s1` is appended unless the value contains a `+k3s<n>` suffix. k3s is installed with Traefik and ServiceLB disabled (a management cluster does not need them). An existing k3s installation keeps its service arguments until its version changes, then they are applied by the reinstall. |
+| `management_cluster_k3s_env` | see defaults | Environment of the k3s installer. By default it sets `INSTALL_K3S_VERSION` from the version above and `INSTALL_K3S_EXEC` to disable Traefik, ServiceLB and the metrics server. Overriding it replaces both. |
 | `management_cluster_kubeconfig` | `/var/lib/yake/kubeconfig.<name>` | Path of the kubeconfig file. |
 
 The kubeconfig is written to `management_cluster_kubeconfig`, by default `/var/lib/yake/kubeconfig.<management_cluster_name>`.
@@ -96,6 +112,16 @@ The garden cluster is provisioned by the `clusterapi_cluster` role on OpenStack.
 | `clusterapi_cluster_root_volume_type` | `__DEFAULT__` | Cinder volume type. |
 | `clusterapi_cluster_root_volume_availability_zone` | first availability zone | Availability zone of the root volumes. |
 | `clusterapi_cluster_openstack_availability_zones` | `[nova]` | List of availability zones for control plane nodes. |
+| `clusterapi_cluster_management_cluster_name` | `management_cluster_name` | Name of the management cluster whose kubeconfig the role uses. |
+| `clusterapi_cluster_openstack_external_network_id` | looked up from the network name | ID of the external network. Set it if the name is ambiguous. |
+| `clusterapi_cluster_openstack_cloud` | built from the credentials above | The `clouds.yaml` entry the role's OpenStack tasks use (network lookup, server groups). It is built from the credentials above, so set those instead unless you need other `clouds.yaml` options. |
+| `clusterapi_cluster_openstack_loadbalancer_monitor_delay` / `..._timeout` / `..._max_retries` | `5` / `5` / `1` | Health monitor of the API server load balancer: seconds between probes, seconds a probe waits and failed probes until a member counts as down. |
+| `clusterapi_cluster_control_plane_server_group_policy` / `clusterapi_cluster_worker_server_group_policy` | `soft-anti-affinity` | Policy of the server groups. Use `anti-affinity` to forbid shared hosts (needs at least as many hosts as nodes). |
+| `clusterapi_cluster_control_plane_machine_health_check_unhealthy_timeout` | `300s` | How long a control plane Machine may report `Ready=Unknown/False` before it is remediated. |
+| `clusterapi_cluster_control_plane_remediation_retry_period_seconds` | `120` | Wait between remediation attempts of a control plane Machine. |
+| `clusterapi_cluster_control_plane_remediation_min_healthy_period_seconds` | `3600` | How long a remediated control plane must stay healthy before the retry counter resets. |
+| `clusterapi_cluster_worker_machine_health_check_unhealthy_timeout` | `300s` | How long a worker Machine may report `Ready=Unknown/False` before it is remediated. |
+| `clusterapi_cluster_stale_machine_template_cleanup_enabled` | `true` | Delete OpenStackMachineTemplates and KubeadmConfigTemplates that no MachineSet with replicas references any more, so that changes of flavor, image or Kubernetes version do not leave old templates behind. |
 | `clusterapi_cluster_csi_snapshotter_enabled` | `false` | Deploy the CSI snapshotter. Requires VolumeSnapshot CRDs and a SnapshotClass to be installed separately. |
 
 Control plane and worker nodes are placed in OpenStack server groups with a `soft-anti-affinity` policy. This is controlled by `clusterapi_cluster_control_plane_server_group_enabled`, `clusterapi_cluster_worker_server_group_enabled` and the matching `..._server_group_policy` variables.
@@ -173,6 +199,8 @@ clusterapi_cluster_hosts_entries:
     hostname: "harbor.example.com"
 ```
 
+The same list for the Cluster API controllers on the management cluster, for example to resolve Keystone, is `clusterapi_install_hosts_entries`. It takes the same `ip` and `hostname` entries.
+
 ### Secrets Encryption
 
 `clusterapi_cluster_secrets_encryption_enabled` (default `false`, enabled in `group_vars/all.yml.example`) encrypts Secrets at rest in the etcd of the garden cluster with `secretbox`. Without it, all Gardener credentials (OpenStack, DNS, CA key, kubeconfigs) are stored in plain text in etcd and in its backups or snapshots. It is recommended, but opt-in, because it cannot simply be disabled again.
@@ -195,6 +223,7 @@ The `gardener_operator` role deploys the Gardener Operator and configures the en
 | `gardener_operator_version` | see defaults | Gardener Operator Helm chart version. |
 | `gardener_operator_kubernetes_version` | see defaults | Kubernetes version for the internal seed shoot. |
 | `gardener_operator_cluster_name` | `prod-garden` | Name of the garden cluster. |
+| `gardener_operator_clusterapi_name` | `garden` | Name of the garden cluster whose kubeconfig (`/var/lib/yake/kubeconfig.<name>`) the role uses. Set it to the value of `clusterapi_cluster_name` if you changed that. |
 | `gardener_operator_login_check_enabled` | `true` | Check after the virtual garden is ready that the dashboard login reaches Dex (`https://dashboard.<garden_url>/auth` must redirect to `https://identity.<garden_url>/`). The dashboard backend fetches the OIDC discovery for this, so it covers DNS, network and TLS from inside the cluster. Disable it if the Ansible host cannot reach the dashboard. |
 | `gardener_operator_login_check_validate_certs` | `true` | Verify the TLS certificate of the dashboard during the login check. Set it to `false` for ACME staging or a generated CA, which the Ansible host does not trust. |
 | `gardener_operator_virtual_garden_high_availability` | `false` | Run the virtual garden control plane highly available: 3 replicas each for etcd main and events (instead of 1), the virtual kube-apiserver and the gardener-apiserver (instead of 2), spread over the garden cluster nodes (and zones, if the runtime cluster has several). Use at least 3 worker nodes, so that each replica gets its own node. Cannot be disabled again once enabled. Switching an existing installation makes the Gardener API unavailable for a few minutes, see [operations](operations.md#switching-the-virtual-garden-to-high-availability). |

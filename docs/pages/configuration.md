@@ -289,31 +289,68 @@ OS types to deploy are controlled by `gardener_operator_os_types` (default: `[ga
 
 ### Certificate Issuance
 
-The shoot certificate service supports ACME (Let's Encrypt or your own ACME endpoint) and a CA. With a CA, no ACME endpoint or DNS challenge is needed (for example in air-gapped setups).
+The shoot certificate service issues certificates for the Garden components, Dex, the seed ingress and, as default issuer, the shoots. Pick the first option that fits your site:
+
+1. [Let's Encrypt](#lets-encrypt) if the site has internet access.
+2. [A private ACME authority](#private-acme-authority) such as step-ca if it has not, or if certificates must come from your own PKI.
+3. [A CA](#own-ca) only as a last resort.
+
+!!! warning "Renamed variables"
+    All ACME variables start with `acme_`. `gardener_operator_shoot_cert_service_ca_certificates` is now `..._acme_ca_certificates` and `..._precheck_nameservers` is now `..._acme_precheck_nameservers`. The role stops if it finds an old name in your `group_vars`.
+
+#### Let's Encrypt
+
+This is the default (`issuer_type: acme`). Use the staging endpoint first, because production enforces rate limits.
 
 ```yaml
-# ACME (default)
 gardener_operator_shoot_cert_service_issuer_type: acme
 gardener_operator_shoot_cert_service_acme_email: "certs@example.com"
+# Production
 gardener_operator_shoot_cert_service_acme_server: "https://acme-v02.api.letsencrypt.org/directory"
-# Staging: https://acme-staging-v02.api.letsencrypt.org/directory
+# Staging (certificates are not trusted by clients)
+# gardener_operator_shoot_cert_service_acme_server: "https://acme-staging-v02.api.letsencrypt.org/directory"
+```
 
-# Custom CA
+Other public ACME authorities work the same way if they support `dns-01` and need no external account binding (EAB): set `acme_server` to their directory URL. Authorities that require EAB, such as ZeroSSL and Google Trust Services, cannot be used, because the default issuer of the extension has no EAB setting (EAB exists only for custom issuers in a shoot). The challenge type is DNS-01. The DNS precheck uses `gardener_operator_shoot_cert_service_acme_precheck_nameservers` (default `1.1.1.1,1.0.0.1`).
+
+#### Private ACME authority
+
+At a site without internet access, or if certificates must come from your own PKI, an ACME authority of the site can issue them. Examples are [step-ca](https://smallstep.com/docs/step-ca/) with an ACME provisioner, the ACME support of the [Vault PKI engine](https://developer.hashicorp.com/vault/docs/secrets/pki) or [EJBCA](https://www.ejbca.org/). Unlike an own CA, no CA key leaves the authority, and it keeps control over issuance and revocation. Set three variables together:
+
+```yaml
+gardener_operator_shoot_cert_service_issuer_type: acme
+gardener_operator_shoot_cert_service_acme_email: "certs@example.com"
+gardener_operator_shoot_cert_service_acme_server: "https://ca.example.internal/acme/acme/directory"
+gardener_operator_shoot_cert_service_acme_ca_certificates: |
+  -----BEGIN CERTIFICATE-----
+  ...
+gardener_operator_shoot_cert_service_acme_precheck_nameservers: "10.0.0.53,10.0.0.54"
+```
+
+- `acme_server` is the directory URL of the authority.
+- `acme_ca_certificates` is a PEM bundle with the root certificate of the authority (several certificates may follow each other, for example root and intermediate). It is added to the system trust store of the ACME client, so the extension trusts the TLS certificate of the authority. It is not needed if the certificate of the authority is publicly trusted. The role stops if it contains something other than CA certificates or an expired certificate.
+- `acme_precheck_nameservers` are resolvers of the site. The defaults are public resolvers, which are not reachable without internet access.
+
+The extension validates domains only with the ACME `dns-01` challenge. The authority must therefore have `dns-01` enabled (step-ca, Vault and EJBCA support it). For each name, cert-management creates a `DNSEntry` for the TXT record `_acme-challenge.<name>`. The dns-controller-manager writes it with the DNS provider that serves the domain (`gardener_operator_dns_provider_type`, see [DNS Provider](#dns-provider)). The extension first checks the record against `precheck_nameservers`, then the authority looks it up with its own resolver. Both must resolve the zone of that provider, so point the authority to the same resolvers. See [cert-management](https://github.com/gardener/cert-management#requesting-a-certificate) for details.
+
+The default issuer of a shoot is restricted by the extension to subdomains of the DNS domain of that shoot (`defaultIssuer.restricted`, `true` by default, see the [extension values](https://github.com/gardener/gardener-extension-shoot-cert-service/blob/v1.67.0/charts/gardener-extension-shoot-cert-service/values.yaml)). The role does not change this and does not expose it, so one cluster cannot request a certificate for a name of another cluster with the default issuer.
+
+#### Own CA
+
+Use this only if no ACME authority is available. The role signs locally with a CA, without ACME or DNS challenges, so the CA key lives in the cluster. Clients must trust the CA. Certificate and key must be set together.
+
+```yaml
 gardener_operator_shoot_cert_service_issuer_type: ca
+# Optional, an intermediate CA is recommended. Without both, the role generates a root CA.
 gardener_operator_shoot_cert_service_ca_certificate: |
   -----BEGIN CERTIFICATE-----
   ...
 gardener_operator_shoot_cert_service_ca_key: |
-  -----BEGIN RSA PRIVATE KEY-----
+  -----BEGIN PRIVATE KEY-----
   ...
-
-# Generated CA: issuer_type ca without certificate and key
-gardener_operator_shoot_cert_service_issuer_type: ca
 ```
 
-If `issuer_type` is `ca` and neither certificate nor key is set, the role generates a self-signed root CA once in `gardener_operator_generated_ca_dir` (default `/var/lib/yake/ca`) and reuses it. Its subject and validity are set with `gardener_operator_generated_ca_common_name` (default `Gardener CA`) and `gardener_operator_generated_ca_days` (default `3650`). The validity must exceed the lifetime of the certificates it signs (Gardener requests about 180 days) and is not changed for an existing CA: delete the directory to apply a new value. Import `ca.crt` into your clients. The CA key is stored unencrypted on the Ansible host and in the cluster, so use your own (intermediate) CA for production. See the [role README](https://github.com/YAKEcloud/yake-ansible/blob/main/roles/gardener_operator/README.md#certificates) for details.
-
-The nameservers used for the DNS precheck of the ACME challenge are set with `gardener_operator_shoot_cert_service_precheck_nameservers` (default: `1.1.1.1,1.0.0.1`). They and `gardener_operator_shoot_cert_service_ca_certificates` only apply to ACME.
+The generated root CA is created once in `gardener_operator_generated_ca_dir` (default `/var/lib/yake/ca`) and reused. Its key is stored unencrypted on the Ansible host and in the cluster, so back the directory up and do not use it for production. Import `ca.crt` into your clients. Subject and validity are set with `gardener_operator_generated_ca_common_name` and `gardener_operator_generated_ca_days` (default `3650`, must exceed the certificate lifetime of about 180 days). See the [role README](https://github.com/YAKEcloud/yake-ansible/blob/main/roles/gardener_operator/README.md#certificates) for details.
 
 ### Monitoring
 

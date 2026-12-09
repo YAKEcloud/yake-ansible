@@ -158,8 +158,11 @@ gardener_operator_shoot_cert_service_ca_key: ""
 gardener_operator_shoot_cert_service_acme_email: ""
 # Staging: https://acme-staging-v02.api.letsencrypt.org/directory
 gardener_operator_shoot_cert_service_acme_server: "https://acme-v02.api.letsencrypt.org/directory"
-gardener_operator_shoot_cert_service_ca_certificates: ""
-gardener_operator_shoot_cert_service_precheck_nameservers: "1.1.1.1,1.0.0.1"
+# PEM bundle with the root certificate(s) of a private ACME authority, added to the system trust store of the
+# ACME client. Not needed for publicly trusted authorities.
+gardener_operator_shoot_cert_service_acme_ca_certificates: ""
+# Resolvers for the DNS precheck of the challenge. Without internet access, set resolvers of the site.
+gardener_operator_shoot_cert_service_acme_precheck_nameservers: "1.1.1.1,1.0.0.1"
 
 # renovate: datasource=github-releases depName=gardener/gardener-extension-shoot-dns-service
 gardener_operator_shoot_dns_service_version: '1.96.0'

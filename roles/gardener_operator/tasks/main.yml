@@ -18,6 +18,44 @@
       set together (or both empty), and gardener_operator_proxy_host must be an IPv4 address (it is used as a /32 in a NetworkPolicy).
     quiet: true
 
+- name: Check for renamed certificate issuer variables
+  ansible.builtin.assert:
+    that:
+      - gardener_operator_shoot_cert_service_ca_certificates is not defined
+      - gardener_operator_shoot_cert_service_precheck_nameservers is not defined
+    fail_msg: >-
+      Renamed: gardener_operator_shoot_cert_service_ca_certificates is now gardener_operator_shoot_cert_service_acme_ca_certificates,
+      gardener_operator_shoot_cert_service_precheck_nameservers is now gardener_operator_shoot_cert_service_acme_precheck_nameservers.
+      Rename them in your group_vars.
+    quiet: true
+
+- name: Check the format of the root certificates of the ACME authority
+  ansible.builtin.assert:
+    that: gardener_operator_shoot_cert_service_acme_ca_certificates | d('') | length == 0 or
+      '-----BEGIN CERTIFICATE-----' in gardener_operator_shoot_cert_service_acme_ca_certificates
+    fail_msg: gardener_operator_shoot_cert_service_acme_ca_certificates must be a PEM bundle with the root certificate(s) of the ACME authority.
+    quiet: true
+
+- name: Read the root certificates of the ACME authority
+  community.crypto.x509_certificate_info:
+    content: "{{ item ~ '-----END CERTIFICATE-----' }}"
+  loop: "{{ gardener_operator_shoot_cert_service_acme_ca_certificates | d('') | split('-----END CERTIFICATE-----') | select('search', '-----BEGIN CERTIFICATE-----') | list }}"
+  loop_control:
+    label: "certificate {{ ansible_loop.index }}"
+    extended: true
+  register: gardener_operator_acme_ca_info
+  when: gardener_operator_shoot_cert_service_issuer_type == 'acme'
+
+- name: Validate the root certificates of the ACME authority
+  ansible.builtin.assert:
+    that:
+      - gardener_operator_acme_ca_info.results | d([]) | rejectattr('skipped', 'defined') | selectattr('expired') | list | length == 0
+      - gardener_operator_acme_ca_info.results | d([]) | rejectattr('skipped', 'defined') | rejectattr('basic_constraints', 'contains', 'CA:TRUE') | list | length == 0
+    fail_msg: >-
+      gardener_operator_shoot_cert_service_acme_ca_certificates must only contain CA certificates that have not expired.
+      Subjects: {{ gardener_operator_acme_ca_info.results | d([]) | rejectattr('skipped', 'defined') | map(attribute='subject') | list }}
+    quiet: true
+
 - name: Create gardener-operator directory
   become: true
   ansible.builtin.file:

@@ -26,8 +26,8 @@ This page collects what matters for running yake-ansible in production. The vari
 
 The shoot certificate service signs certificates for the Garden components, Dex and the seed ingress. Set `gardener_operator_shoot_cert_service_issuer_type` to:
 
-- `acme` to use Let's Encrypt or your own ACME endpoint. This is the default.
-- `ca` to use your own certificate authority, for example in air-gapped setups. Without a certificate and key, the role generates a root CA once in `/var/lib/yake/ca` and reuses it.
+- `acme` to use Let's Encrypt or your own ACME endpoint, for example a private one at a site without internet access (see [Configuration](configuration.md#private-acme-authority)). This is the default.
+- `ca` to sign with your own certificate authority, as a last resort if no ACME authority is available. Without a certificate and key, the role generates a root CA once in `/var/lib/yake/ca` and reuses it.
 
 If you use the generated CA, keep `/var/lib/yake/ca` safe and distribute the root certificate to the clients that must trust your endpoints.
 

@@ -81,6 +81,8 @@ gardener_operator_gardenlet_image_vector_overwrite: ""
 #     repository: "{{ gardener_operator_image_registry }}/gardener-project/releases/gardener/node-agent"
 #     tag: "v{{ gardener_operator_version }}"
 
+gardener_operator_shoot_admin_kubeconfig_max_expiration: ""
+
 # Frontend configuration of the Gardener dashboard, rendered into the ConfigMap the
 # Garden references as gardenerDashboard.frontendConfigMapRef; the operator uses it
 # as the whole frontend block instead of merging it.

@@ -265,7 +265,7 @@ gardener_operator_dex:
 
 Additional Gardener projects are created from `gardener_operator_projects` (default: `[]`). The project `seeds` that hosts the managed seeds is configured with `gardener_operator_managed_seeds_project`; its members default to the admin email above.
 
-Each entry can carry `tolerations` with `defaults` (added to every shoot of the project) and `whitelist` (tolerations a shoot may set), written to `spec.tolerations` of the `Project`. Entries are `{key, value}` (`value` optional).
+Each entry can carry `tolerations` with `defaults` (added to new shoots of the project on creation, existing shoots are not changed) and `whitelist` (tolerations a shoot may set), written to `spec.tolerations` of the `Project`. Entries are `{key, value}` (`value` optional).
 
 ### OpenStack Credentials
 
@@ -477,8 +477,8 @@ Each entry in `gardener_operator_managed_seeds` creates a shoot cluster and regi
 | `internal_domain` | No | Internal domain of the seed (default: `internal.<gardener_operator_garden_url>`). |
 | `workers_cidr` | No | Worker subnet CIDR (default: `100.96.0.0/16`). Mutually exclusive with `subnet_pool`. |
 | `subnet_pool` | No | Allocate the worker subnet from an OpenStack subnet pool instead of using an explicit CIDR. |
-| `taints` | No | List of `{key, value}` taints of the seed (`value` optional). Only shoots that tolerate them are scheduled on the seed. Default: none. |
-| `labels` | No | Additional labels of the seed, matched by the `seedSelector` of shoots. Added to `name` and `yake.cloud/generate-controlplane-cert`. |
+| `taints` | No | List of `{key, value}` taints of the seed (`value` optional). Only shoots that tolerate them are scheduled on the seed. Default: none. An empty list (`taints: []`) removes taints set earlier. Omitting the field leaves them in place. |
+| `labels` | No | Additional labels of the seed, matched by the `seedSelector` of shoots. Merged with `name` and `yake.cloud/generate-controlplane-cert`, which cannot be overridden. A label removed from the list stays on the seed and has to be deleted by hand. |
 | `visible` | No | Whether the scheduler considers the seed (default: `true`). |
 | `openstack` | Yes | OpenStack credentials for this seed (see below). |
 | `workers` | Yes | List of worker pool configurations (see below). |
@@ -575,6 +575,10 @@ gardener_operator_projects:
 ```
 
 The scheduler still picks any seed the shoot tolerates, so shoots of `org-a` can also land on a seed without taint. To bind them exclusively, set a `seedSelector` on the shoots (matching `labels` of the seed) or make all other seeds invisible or tainted.
+
+A reserved seed separates only where the control planes of the shoots run. The garden cluster stays shared between all projects. It holds the Gardener API, the declarations of all shoots and the credentials of every seed, and its internal seed runs the control planes of the managed seeds. It is no separate garden control plane per organisation.
+
+An empty `defaults` or `whitelist` (`[]`) removes the value set earlier from the `Project`. Omitting it leaves the value in place.
 
 The internal seed's zonal ingress is controlled by `gardener_operator_enable_zonal_ingress`.
 

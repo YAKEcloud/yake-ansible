@@ -235,13 +235,13 @@ spec:
       seedConfig:
         metadata:
           labels:
-            name: {{ item.name }}
-            yake.cloud/generate-controlplane-cert: "true"
-{% for k, v in (item.labels | d({})).items() %}
+{% for k, v in ((item.labels | d({})) | combine({'name': item.name, 'yake.cloud/generate-controlplane-cert': 'true'})).items() %}
             {{ k | string | to_json }}: {{ v | string | to_json }}
 {% endfor %}
         spec:
-{% if item.taints | d([]) | length > 0 %}
+{% if item.taints is defined and item.taints | length == 0 %}
+          taints: []
+{% elif item.taints | d([]) | length > 0 %}
           taints:
 {% for taint in item.taints %}
             - key: {{ taint.key | to_json }}

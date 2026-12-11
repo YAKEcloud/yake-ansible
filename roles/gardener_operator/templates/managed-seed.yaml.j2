@@ -150,7 +150,7 @@ spec:
         router:
           id: {{ item.router_id | to_json }}
 {% endif %}
-{% if item.subnet_pool is defined %}
+{% if item.subnet_pool is defined and item.subnet_id is not defined %}
         subnetPool:
           id: {{ item.subnet_pool.id | to_json }}
 {% if item.subnet_pool.prefix_length is defined %}
@@ -327,8 +327,7 @@ spec:
                 enabled: {{ item.settings.enable_zonal_ingress | d(true) | bool | lower }}
     deployment:
 {% if gardener_operator_gardenlet_image_vector_overwrite | d('') %}
-      imageVectorOverwrite: |
-{{ gardener_operator_gardenlet_image_vector_overwrite | indent(8, true) }}
+      imageVectorOverwrite: {{ gardener_operator_gardenlet_image_vector_overwrite | to_json }}
 {% endif %}
 {% if gardener_operator_proxy_env | d({}) | length > 0 %}
       env:

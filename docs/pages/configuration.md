@@ -479,7 +479,7 @@ Each entry in `gardener_operator_managed_seeds` creates a shoot cluster and regi
 | `loadbalancer_provider` | No | Load balancer provider (default: `amphora`). We recommend `ovn`. Alternatives: `haproxy`. It has to be listed in the `loadbalancer_providers` of the cloud profile. |
 | `serialize_image_pulls` | No | Whether the kubelets of the seed nodes pull images one at a time (Gardener default: `true`). `false` lets the pulls run in parallel, so that one slow image does not block all other pods of a node. |
 | `internal_domain` | No | Internal domain of the seed (default: `internal.<gardener_operator_garden_url>`). |
-| `network_id` / `subnet_id` / `router_id` | No | Use an existing network, subnet and router instead of creating them. `subnet_id` needs `network_id` and `router_id`, replaces `workers_cidr` and `subnet_pool`. The router needs an external gateway. |
+| `network_id` / `subnet_id` / `router_id` | No | Use an existing network, subnet and router instead of creating them. `subnet_id` needs `network_id` and `router_id`, replaces `subnet_pool`. Set `workers_cidr` to the CIDR of the subnet. The router needs an external gateway. |
 | `loadbalancer_annotations` | No | Annotations of the ingress load balancer service of the seed, for example `service.beta.kubernetes.io/openstack-internal-load-balancer: "true"`. |
 | `workers_cidr` | No | Worker subnet CIDR (default: `100.96.0.0/16`). Mutually exclusive with `subnet_pool`. |
 | `subnet_pool` | No | Allocate the worker subnet from an OpenStack subnet pool instead of using an explicit CIDR. |

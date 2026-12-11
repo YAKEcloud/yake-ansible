@@ -4,6 +4,7 @@
     binary_path: "{{ playbook_dir }}/.local/yake-helm"
     repo_name: dex
     repo_url: "{{ gardener_operator_dex_chart_repo_url }}"
+    force_update: true
   environment: "{{ gardener_operator_proxy_env }}"
 
 - name: Template dex values

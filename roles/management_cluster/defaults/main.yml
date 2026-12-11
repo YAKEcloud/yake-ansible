@@ -16,7 +16,7 @@ management_cluster_k3s_full_version: "v{{ management_cluster_k3s_version | regex
 management_cluster_k3s_env:
   INSTALL_K3S_VERSION: "{{ management_cluster_k3s_full_version }}"
   INSTALL_K3S_EXEC: "--disable=metrics-server --disable=traefik --disable=servicelb"
-  GITHUB_URL: "{{ management_cluster_k3s_release_url }}"
+  INSTALL_K3S_ARTIFACT_URL: "{{ management_cluster_k3s_release_url }}/download"
 # Where the install script and the k3s release files come from. A mirror serves the same paths as the upstream.
 # The k3s images are pulled from docker.io, a mirror needs /etc/rancher/k3s/registries.yaml, which this role does not write.
 management_cluster_k3s_install_script_url: https://raw.githubusercontent.com/k3s-io/k3s

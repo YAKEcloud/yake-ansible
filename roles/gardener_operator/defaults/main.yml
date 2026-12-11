@@ -333,7 +333,7 @@ gardener_operator_managed_seeds:
     # Optional: existing network, subnet and router (default: Gardener creates them, with a router to the floating pool).
     # The router needs an external gateway. For an air-gapped site disable SNAT on it, see docs/pages/airgap.md.
     # network_id: "network-uuid"
-    # subnet_id: "subnet-uuid"   # needs network_id and router_id, replaces workers_cidr and subnet_pool
+    # subnet_id: "subnet-uuid"   # needs network_id and router_id, replaces subnet_pool. Set workers_cidr to the CIDR of the subnet.
     # router_id: "router-uuid"
     # Optional: use an explicit worker CIDR (default: 100.96.0.0/16)
     # workers_cidr: "100.96.0.0/16"

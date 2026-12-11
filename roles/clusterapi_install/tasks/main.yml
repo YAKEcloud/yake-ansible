@@ -25,7 +25,8 @@
     dest: /var/lib/yake/clusterctl.yaml
     owner: "{{ clusterapi_install_uid }}"
     group: "{{ clusterapi_install_gid }}"
-    mode: "0644"
+    mode: "0600"
+  no_log: true
   when: clusterapi_install_clusterctl_config | length > 0
 
 - name: Check for existing Cluster API installation

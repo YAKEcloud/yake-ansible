@@ -13,15 +13,15 @@ clusterapi_install_capo_version: 'v0.15.2'
 # Only used for the upgrade if the provider versions above are empty (floats to the latest).
 clusterapi_install_contract: v1beta2
 # Content of a clusterctl configuration file, empty uses the defaults of clusterctl. It points clusterctl
-# at the provider and cert-manager manifests of a mirror and rewrites the image repositories, see
+# at the provider and cert-manager manifests of a mirror (local files, clusterctl reads no other web server) and rewrites the image repositories, see
 # https://cluster-api.sigs.k8s.io/clusterctl/configuration
 clusterapi_install_clusterctl_config: {}
 # providers:
 #   - name: cluster-api
 #     type: CoreProvider
-#     url: https://mirror.example.com/cluster-api/v1.15.0/core-components.yaml
+#     url: file:///var/lib/yake/clusterapi/cluster-api/v1.15.0/core-components.yaml
 # cert-manager:
-#   url: https://mirror.example.com/cert-manager/v1.19.1/cert-manager.yaml
+#   url: file:///var/lib/yake/clusterapi/cert-manager/v1.21.3/cert-manager.yaml
 # images:
 #   all:
 #     repository: registry.example.com/k8s

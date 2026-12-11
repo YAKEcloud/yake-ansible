@@ -313,10 +313,10 @@
   vars:
     _gardener_operator_nl: "\n"
     _gardener_operator_coredns_anchor: "    kubernetes cluster.local"
-    _gardener_operator_cluster_dns_rewrite_line: "    rewrite name regex (identity|dashboard|api)\\.{{ gardener_operator_garden_url }} istio-ingressgateway.virtual-garden-istio-ingress.svc.cluster.local answer auto"
+    _gardener_operator_cluster_dns_rewrite_line: "    rewrite name regex (identity|dashboard|api|api\\.garden)\\.{{ gardener_operator_garden_url }} istio-ingressgateway.virtual-garden-istio-ingress.svc.cluster.local answer auto"
   when:
     - gardener_operator_cluster_dns_rewrite | bool
-    - "'rewrite name regex' not in _gardener_operator_coredns.resources[0].data.Corefile"
+    - "'istio-ingressgateway.virtual-garden-istio-ingress' not in _gardener_operator_coredns.resources[0].data.Corefile"
 
 # /auth makes the dashboard backend fetch the OIDC discovery from Dex, i.e. the same path as a real login (DNS, network
 # and TLS from inside the cluster). It redirects to Dex on success and to /login#error=... otherwise. The probe

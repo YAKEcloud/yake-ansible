@@ -107,6 +107,18 @@ spec:
       matchLabels:
         yake.cloud/generate-controlplane-cert: "true"
 ---
+{% if gardener_operator_extensions_registry_ca | d('') %}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: oci-registry-ca
+  namespace: garden
+type: Opaque
+stringData:
+  bundle.crt: |
+{{ gardener_operator_extensions_registry_ca | indent(4, true) }}
+---
+{% endif %}
 apiVersion: seedmanagement.gardener.cloud/v1alpha1
 kind: Gardenlet
 metadata:
@@ -126,6 +138,10 @@ spec:
     helm:
       ociRepository:
         ref: {{ gardener_operator_image_registry }}/gardener-project/releases/charts/gardener/gardenlet:v{{ gardener_operator_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+        caBundleSecretRef:
+          name: oci-registry-ca
+{% endif %}
 {% if gardener_operator_gardenlet_image_vector_overwrite | d('') %}
     imageVectorOverwrite: |
 {{ gardener_operator_gardenlet_image_vector_overwrite | indent(6, true) }}
@@ -231,8 +247,7 @@ spec:
           zones: {{ gardener_operator_openstack_zones | to_json }}
         settings:
           loadBalancerServices:
-            annotations:
-              loadbalancer.openstack.org/class: floatingPool
+            annotations: {{ gardener_operator_load_balancer_annotations | to_json }}
             zonalIngress:
               enabled: {{ gardener_operator_enable_zonal_ingress | d(true) | bool | lower }}
           excessCapacityReservation:

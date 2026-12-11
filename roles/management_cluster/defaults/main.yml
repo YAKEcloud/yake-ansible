@@ -16,9 +16,16 @@ management_cluster_k3s_full_version: "v{{ management_cluster_k3s_version | regex
 management_cluster_k3s_env:
   INSTALL_K3S_VERSION: "{{ management_cluster_k3s_full_version }}"
   INSTALL_K3S_EXEC: "--disable=metrics-server --disable=traefik --disable=servicelb"
+  GITHUB_URL: "{{ management_cluster_k3s_release_url }}"
+# Where the install script and the k3s release files come from. A mirror serves the same paths as the upstream.
+# The k3s images are pulled from docker.io, a mirror needs /etc/rancher/k3s/registries.yaml, which this role does not write.
+management_cluster_k3s_install_script_url: https://raw.githubusercontent.com/k3s-io/k3s
+management_cluster_k3s_release_url: https://github.com/k3s-io/k3s/releases
 management_cluster_proxy_env: "{{ proxy_env | d({}) }}"
 
 management_cluster_kind_method: "{{ yake_install_method | d('docker') }}"
+# Only used by the binary method. A mirror serves the same paths as the upstream.
+management_cluster_kind_download_url: https://kind.sigs.k8s.io/dl
 management_cluster_kind_registry: ghcr.io
 management_cluster_kind_image: yakecloud/kind
 # renovate: datasource=docker depName=ghcr.io/yakecloud/kind
@@ -30,6 +37,14 @@ management_cluster_kind_primary: clusterapi
 management_cluster_kind_cluster_version: 'v1.37.0'
 management_cluster_kind_cluster_image: "kindest/node:{{ management_cluster_kind_cluster_version }}"
 management_cluster_kind_cluster_api_server_address: "127.0.0.1"
+# Registry mirrors for the images of the kind node (Cluster API providers, cert-manager). They are mounted at
+# creation, an existing kind cluster has to be recreated. Same format as gardener_operator_managed_seeds_registry_mirrors.
+management_cluster_kind_registry_mirrors: []
+# - upstream: registry.k8s.io
+#   host: "https://registry.example.com/v2/k8s"
+#   override_path: true
+# PEM bundle of the CA of the mirrors, empty if their certificates are publicly trusted.
+management_cluster_kind_registry_mirrors_ca: ""
 
 # Opt-in: replace a kind cluster running an older Kubernetes version than
 # management_cluster_kind_cluster_version by a new one and restore the

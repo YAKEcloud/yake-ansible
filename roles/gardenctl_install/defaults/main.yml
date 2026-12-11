@@ -10,6 +10,9 @@ gardenctl_install_version: 'v2.20.0'
 # only used by the binary method, the container image pins its own version
 # renovate: datasource=github-releases depName=gardener/gardenlogin
 gardenctl_install_gardenlogin_version: 'v0.12.0'
+# Only used by the binary method. A mirror serves the same paths as the upstream.
+gardenctl_install_download_url: https://github.com/gardener/gardenctl-v2/releases/download
+gardenctl_install_gardenlogin_download_url: https://github.com/gardener/gardenlogin/releases/download
 gardenctl_install_garden_name: garden
 gardenctl_install_garden_kubeconfig: /var/lib/yake/gardener-operator/kubeconfig.vgarden
 gardenctl_install_home: "{{ '/var/lib/yake/gardenctl' if gardenctl_install_method == 'docker' else ansible_facts.user_dir }}"

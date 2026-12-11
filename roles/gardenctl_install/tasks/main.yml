@@ -46,10 +46,10 @@
   loop:
     - dest: gardenctl
       version: "{{ gardenctl_install_version }}"
-      url: "https://github.com/gardener/gardenctl-v2/releases/download/{{ gardenctl_install_version }}/gardenctl_v2_linux_amd64"
+      url: "{{ gardenctl_install_download_url }}/{{ gardenctl_install_version }}/gardenctl_v2_linux_amd64"
     - dest: gardenlogin
       version: "{{ gardenctl_install_gardenlogin_version }}"
-      url: "https://github.com/gardener/gardenlogin/releases/download/{{ gardenctl_install_gardenlogin_version }}/gardenlogin_linux_amd64"
+      url: "{{ gardenctl_install_gardenlogin_download_url }}/{{ gardenctl_install_gardenlogin_version }}/gardenlogin_linux_amd64"
   loop_control:
     label: "{{ item.dest }}"
   when: gardenctl_install_method == "binary"

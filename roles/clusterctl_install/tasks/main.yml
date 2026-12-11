@@ -29,7 +29,7 @@
 # bump takes effect, the installed binary is only replaced if it differs.
 - name: Download clusterctl binary
   ansible.builtin.get_url:
-    url: "https://github.com/kubernetes-sigs/cluster-api/releases/download/{{ clusterctl_install_version }}/clusterctl-linux-amd64"
+    url: "{{ clusterctl_install_download_url }}/{{ clusterctl_install_version }}/clusterctl-linux-amd64"
     dest: "{{ playbook_dir }}/.local/clusterctl-{{ clusterctl_install_version }}"
     mode: "0755"
   environment: "{{ clusterctl_install_proxy_env }}"

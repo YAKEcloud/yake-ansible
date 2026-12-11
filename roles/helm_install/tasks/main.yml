@@ -46,8 +46,8 @@
 # takes effect and nothing is downloaded or changed on later runs.
 - name: Download helm archive
   ansible.builtin.get_url:
-    url: "https://get.helm.sh/helm-{{ helm_install_version }}-linux-amd64.tar.gz"
-    checksum: "sha256:https://get.helm.sh/helm-{{ helm_install_version }}-linux-amd64.tar.gz.sha256sum"
+    url: "{{ helm_install_download_url }}/helm-{{ helm_install_version }}-linux-amd64.tar.gz"
+    checksum: "sha256:{{ helm_install_download_url }}/helm-{{ helm_install_version }}-linux-amd64.tar.gz.sha256sum"
     dest: "{{ playbook_dir }}/.local/helm-{{ helm_install_version }}/helm.tar.gz"
     mode: "0644"
   environment: "{{ helm_install_proxy_env }}"

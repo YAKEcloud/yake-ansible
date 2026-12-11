@@ -29,6 +29,7 @@ nav = [
   ] },
   { "Operate" = [
     "configuration.md",
+    { "Installation without internet" = "airgap.md" },
     "operations.md",
     "security.md",
     "releases.md",

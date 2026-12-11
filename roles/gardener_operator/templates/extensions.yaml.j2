@@ -1,4 +1,16 @@
 ---
+{% if gardener_operator_extensions_registry_ca | d('') %}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: oci-registry-ca
+  namespace: garden
+type: Opaque
+stringData:
+  bundle.crt: |
+{{ gardener_operator_extensions_registry_ca | indent(4, true) }}
+---
+{% endif %}
 {% macro cert_service_values() %}
         certificateConfig:
           defaultIssuer:
@@ -40,14 +52,26 @@ spec:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-openstack-runtime:v{{ gardener_operator_provider_openstack_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
       virtualCluster:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-openstack-application:v{{ gardener_operator_provider_openstack_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
     extension:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/provider-openstack:v{{ gardener_operator_provider_openstack_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
 {% if gardener_operator_provider_openstack_helm_values | d({}) %}
       values:
 {{ gardener_operator_provider_openstack_helm_values | to_nice_yaml(indent=2) | indent(8, true) }}
@@ -101,6 +125,10 @@ spec:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/shoot-cert-service:v{{ gardener_operator_shoot_cert_service_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
       injectGardenKubeconfig: true
       policy: Always
       runtimeClusterValues:
@@ -134,14 +162,26 @@ spec:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/releases/charts/gardener/extensions/shoot-dns-service-admission-runtime:v{{ gardener_operator_shoot_dns_service_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
       virtualCluster:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/releases/charts/gardener/extensions/shoot-dns-service-admission-application:v{{ gardener_operator_shoot_dns_service_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
     extension:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/releases/charts/gardener/extensions/shoot-dns-service:v{{ gardener_operator_shoot_dns_service_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
 {% if gardener_operator_proxy_env | d({}) | length > 0 %}
       runtimeClusterValues:
         dnsControllerManager:
@@ -172,14 +212,26 @@ spec:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-cilium-runtime:v{{ gardener_operator_networking_cilium_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
       virtualCluster:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-cilium-application:v{{ gardener_operator_networking_cilium_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
     extension:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/networking-cilium:v{{ gardener_operator_networking_cilium_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
   resources:
   - kind: Network
     type: cilium
@@ -196,6 +248,10 @@ spec:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/os-gardenlinux:v{{ gardener_operator_os_gardenlinux_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
   resources:
   - kind: OperatingSystemConfig
     type: gardenlinux
@@ -215,14 +271,26 @@ spec:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-registry-cache-runtime:v{{ gardener_operator_extension_registry_cache_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
       virtualCluster:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-registry-cache-application:v{{ gardener_operator_extension_registry_cache_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
     extension:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/registry-cache:v{{ gardener_operator_extension_registry_cache_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
   resources:
   - kind: Extension
     type: registry-cache
@@ -241,6 +309,10 @@ spec:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/os-ubuntu:v{{ gardener_operator_os_ubuntu_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
   resources:
   - kind: OperatingSystemConfig
     type: ubuntu
@@ -258,14 +330,26 @@ spec:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-calico-runtime:v{{ gardener_operator_networking_calico_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
       virtualCluster:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-calico-application:v{{ gardener_operator_networking_calico_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
     extension:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/networking-calico:v{{ gardener_operator_networking_calico_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
   resources:
   - kind: Network
     type: calico
@@ -284,6 +368,10 @@ spec:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/shoot-oidc-service:v{{ gardener_operator_shoot_oidc_service_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
   resources:
   - kind: Extension
     type: shoot-oidc-service
@@ -304,14 +392,26 @@ spec:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-aws-runtime:v{{ gardener_operator_provider_aws_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
       virtualCluster:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-aws-application:v{{ gardener_operator_provider_aws_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
     extension:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/provider-aws:v{{ gardener_operator_provider_aws_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
       injectGardenKubeconfig: true
   resources:
     - kind: DNSRecord
@@ -332,14 +432,26 @@ spec:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-azure-runtime:v{{ gardener_operator_provider_azure_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
       virtualCluster:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-azure-application:v{{ gardener_operator_provider_azure_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
     extension:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/provider-azure:v{{ gardener_operator_provider_azure_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
       injectGardenKubeconfig: true
   resources:
     - kind: DNSRecord
@@ -360,14 +472,26 @@ spec:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-gcp-runtime:v{{ gardener_operator_provider_gcp_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
       virtualCluster:
         helm:
           ociRepository:
             ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/admission-gcp-application:v{{ gardener_operator_provider_gcp_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+            caBundleSecretRef:
+              name: oci-registry-ca
+{% endif %}
     extension:
       helm:
         ociRepository:
           ref: {{ gardener_operator_image_registry }}/gardener-project/public/charts/gardener/extensions/provider-gcp:v{{ gardener_operator_provider_gcp_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
       injectGardenKubeconfig: true
   resources:
     - kind: DNSRecord
@@ -390,7 +514,11 @@ spec:
     extension:
       helm:
         ociRepository:
-          ref: ghcr.io/metal-stack/charts/gardener-extension-backup-s3:v{{ gardener_operator_backup_s3_version }}
+          ref: {{ gardener_operator_backup_s3_registry }}/metal-stack/charts/gardener-extension-backup-s3:v{{ gardener_operator_backup_s3_version }}
+{% if gardener_operator_extensions_registry_ca | d('') %}
+          caBundleSecretRef:
+            name: oci-registry-ca
+{% endif %}
       runtimeClusterValues:
         image:
           pullPolicy: IfNotPresent

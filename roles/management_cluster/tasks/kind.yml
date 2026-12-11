@@ -27,14 +27,58 @@
 # The checksum makes get_url replace the binary after a version bump.
 - name: Download kind binary
   ansible.builtin.get_url:
-    url: "https://kind.sigs.k8s.io/dl/{{ _kind_version }}/kind-linux-amd64"
-    checksum: "sha256:https://kind.sigs.k8s.io/dl/{{ _kind_version }}/kind-linux-amd64.sha256sum"
+    url: "{{ management_cluster_kind_download_url }}/{{ _kind_version }}/kind-linux-amd64"
+    checksum: "sha256:{{ management_cluster_kind_download_url }}/{{ _kind_version }}/kind-linux-amd64.sha256sum"
     dest: "{{ playbook_dir }}/.local/yake-kind"
     mode: "0755"
   vars:
     _kind_version: "v{{ management_cluster_kind_version | regex_replace('^v', '') }}"
   environment: "{{ management_cluster_proxy_env }}"
   when: management_cluster_kind_method == "binary"
+
+- name: Create the containerd mirror directories of the kind node
+  become: true
+  ansible.builtin.file:
+    path: "/var/lib/yake/kind-certs.d/{{ item.upstream }}"
+    state: directory
+    mode: "0755"
+    owner: "{{ management_cluster_uid }}"
+    group: "{{ management_cluster_gid }}"
+  loop: "{{ management_cluster_kind_registry_mirrors }}"
+  loop_control:
+    label: "{{ item.upstream }}"
+
+- name: Write the containerd mirror configuration of the kind node
+  become: true
+  ansible.builtin.copy:
+    dest: "/var/lib/yake/kind-certs.d/{{ item.upstream }}/hosts.toml"
+    mode: "0644"
+    owner: "{{ management_cluster_uid }}"
+    group: "{{ management_cluster_gid }}"
+    content: |
+      server = "https://{{ item.upstream }}"
+
+      [host."{{ item.host }}"]
+        capabilities = ["pull", "resolve"]
+        override_path = {{ item.override_path | d(false) | bool | lower }}
+      {% if management_cluster_kind_registry_mirrors_ca | length > 0 %}
+        ca = "/etc/containerd/certs.d/ca.pem"
+      {% endif %}
+  loop: "{{ management_cluster_kind_registry_mirrors }}"
+  loop_control:
+    label: "{{ item.upstream }}"
+
+- name: Write the CA of the mirrors for the kind node
+  become: true
+  ansible.builtin.copy:
+    dest: /var/lib/yake/kind-certs.d/ca.pem
+    content: "{{ management_cluster_kind_registry_mirrors_ca }}"
+    mode: "0644"
+    owner: "{{ management_cluster_uid }}"
+    group: "{{ management_cluster_gid }}"
+  when:
+    - management_cluster_kind_registry_mirrors | length > 0
+    - management_cluster_kind_registry_mirrors_ca | length > 0
 
 - name: Copy kind cluster configuration file
   become: true

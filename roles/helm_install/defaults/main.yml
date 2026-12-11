@@ -5,6 +5,8 @@ helm_install_container_registry: ghcr.io
 helm_install_container_image: yakecloud/helm
 # renovate: datasource=docker depName=ghcr.io/yakecloud/helm
 helm_install_version: 'v4.3.3'
+# Only used by the binary method. A mirror serves the same paths as the upstream.
+helm_install_download_url: https://get.helm.sh
 helm_install_uid: "{{ ansible_facts.user_uid | string }}"
 helm_install_gid: "{{ ansible_facts.user_gid | string }}"
 helm_install_proxy_env: "{{ proxy_env | d({}) }}"

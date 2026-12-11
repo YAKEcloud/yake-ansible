@@ -19,6 +19,15 @@
     group: "{{ clusterapi_install_gid }}"
     mode: "0644"
 
+- name: Write the clusterctl configuration
+  ansible.builtin.copy:
+    content: "{{ clusterapi_install_clusterctl_config | to_nice_yaml }}"
+    dest: /var/lib/yake/clusterctl.yaml
+    owner: "{{ clusterapi_install_uid }}"
+    group: "{{ clusterapi_install_gid }}"
+    mode: "0644"
+  when: clusterapi_install_clusterctl_config | length > 0
+
 - name: Check for existing Cluster API installation
   kubernetes.core.k8s_info:
     kubeconfig: "/var/lib/yake/kubeconfig.{{ clusterapi_install_clusterapi_name }}"
@@ -34,6 +43,7 @@
         [playbook_dir ~ '/.local/yake-clusterctl', 'init',
          '--infrastructure', clusterapi_install_infrastructure ~ (':' ~ clusterapi_install_capo_version if clusterapi_install_capo_version | length > 0 else ''),
          '--kubeconfig', '/var/lib/yake/kubeconfig.' ~ clusterapi_install_clusterapi_name]
+        + (['--config', '/var/lib/yake/clusterctl.yaml'] if clusterapi_install_clusterctl_config | length > 0 else [])
         + (['--core', 'cluster-api:' ~ clusterapi_install_capi_version,
             '--bootstrap', 'kubeadm:' ~ clusterapi_install_capi_version,
             '--control-plane', 'kubeadm:' ~ clusterapi_install_capi_version] if clusterapi_install_capi_version | length > 0 else [])
@@ -79,6 +89,7 @@
       {{
         [playbook_dir ~ '/.local/yake-clusterctl', 'upgrade', 'apply', '--wait-providers',
          '--kubeconfig', '/var/lib/yake/kubeconfig.' ~ clusterapi_install_clusterapi_name]
+        + (['--config', '/var/lib/yake/clusterctl.yaml'] if clusterapi_install_clusterctl_config | length > 0 else [])
         + (['--core', 'cluster-api:' ~ clusterapi_install_capi_version,
             '--bootstrap', 'kubeadm:' ~ clusterapi_install_capi_version,
             '--control-plane', 'kubeadm:' ~ clusterapi_install_capi_version,

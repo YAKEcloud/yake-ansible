@@ -3,7 +3,7 @@
   kubernetes.core.helm:
     binary_path: "{{ playbook_dir }}/.local/yake-helm"
     release_name: cilium
-    chart_ref: oci://quay.io/cilium/charts/cilium
+    chart_ref: "{{ clusterapi_cluster_cilium_chart_ref }}"
     chart_version: "{{ clusterapi_cluster_cilium_version }}"
     release_namespace: kube-system
     create_namespace: true

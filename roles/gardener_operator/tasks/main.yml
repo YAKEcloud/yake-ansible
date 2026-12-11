@@ -83,7 +83,7 @@
   kubernetes.core.helm:
     binary_path: "{{ playbook_dir }}/.local/yake-helm"
     kubeconfig: "/var/lib/yake/kubeconfig.{{ gardener_operator_clusterapi_name }}"
-    chart_ref: oci://europe-docker.pkg.dev/gardener-project/releases/charts/gardener/operator
+    chart_ref: "oci://{{ gardener_operator_image_registry }}/gardener-project/releases/charts/gardener/operator"
     chart_version: "v{{ gardener_operator_version }}"
     create_namespace: true
     release_name: gardener-operator
@@ -145,7 +145,7 @@
     binary_path: "{{ playbook_dir }}/.local/yake-helm"
     kubeconfig: "/var/lib/yake/kubeconfig.{{ gardener_operator_clusterapi_name }}"
     chart_ref: kyverno
-    chart_repo_url: https://kyverno.github.io/kyverno/
+    chart_repo_url: "{{ gardener_operator_kyverno_chart_repo_url }}"
     chart_version: "{{ gardener_operator_kyverno_version }}"
     create_namespace: true
     release_name: kyverno
@@ -284,6 +284,39 @@
 
 - name: Include vgarden tasks
   ansible.builtin.include_tasks: vgarden.yml
+
+# Pods cannot always reach the address of a LoadBalancer service from inside the cluster (hairpin), e.g. with Cilium
+# and Octavia. The rewrite resolves the names of the garden to the ingress service in the cluster.
+- name: Read the CoreDNS configuration of the garden cluster
+  kubernetes.core.k8s_info:
+    kubeconfig: "/var/lib/yake/kubeconfig.{{ gardener_operator_clusterapi_name }}"
+    api_version: v1
+    kind: ConfigMap
+    namespace: kube-system
+    name: coredns
+  register: _gardener_operator_coredns
+  when: gardener_operator_cluster_dns_rewrite | bool
+
+- name: Resolve the names of the garden to the ingress service inside the cluster
+  kubernetes.core.k8s:
+    kubeconfig: "/var/lib/yake/kubeconfig.{{ gardener_operator_clusterapi_name }}"
+    state: patched
+    api_version: v1
+    kind: ConfigMap
+    namespace: kube-system
+    name: coredns
+    definition:
+      data:
+        Corefile: >-
+          {{ _gardener_operator_coredns.resources[0].data.Corefile
+          | replace(_gardener_operator_coredns_anchor, _gardener_operator_cluster_dns_rewrite_line ~ _gardener_operator_nl ~ _gardener_operator_coredns_anchor, 1) }}
+  vars:
+    _gardener_operator_nl: "\n"
+    _gardener_operator_coredns_anchor: "    kubernetes cluster.local"
+    _gardener_operator_cluster_dns_rewrite_line: "    rewrite name regex (identity|dashboard|api)\\.{{ gardener_operator_garden_url }} istio-ingressgateway.virtual-garden-istio-ingress.svc.cluster.local answer auto"
+  when:
+    - gardener_operator_cluster_dns_rewrite | bool
+    - "'rewrite name regex' not in _gardener_operator_coredns.resources[0].data.Corefile"
 
 # /auth makes the dashboard backend fetch the OIDC discovery from Dex, i.e. the same path as a real login (DNS, network
 # and TLS from inside the cluster). It redirects to Dex on success and to /login#error=... otherwise. The probe

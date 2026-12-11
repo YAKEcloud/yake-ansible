@@ -24,7 +24,7 @@
   {'host': 'ghcr.io', 'url': clusterapi_cluster_container_registry_cache_ghcr},
   {'host': 'quay.io', 'url': clusterapi_cluster_container_registry_cache_quay},
   {'host': 'registry.k8s.io', 'url': clusterapi_cluster_container_registry_cache_k8s},
-] %}
+] + (clusterapi_cluster_container_registry_cache_additional | d([])) %}
 {% set kct_spec %}
 spec:
   template:
@@ -40,7 +40,17 @@ spec:
             [host."{{ m.url }}"]
               capabilities = ["pull", "resolve"]
               override_path = true
+{% if clusterapi_cluster_container_registry_cache_ca | d('') %}
+              ca = "/etc/containerd/certs.d/mirrors-ca.pem"
+{% endif %}
 {% endfor %}
+{% if clusterapi_cluster_container_registry_cache_ca | d('') %}
+        - path: /etc/containerd/certs.d/mirrors-ca.pem
+          owner: root:root
+          permissions: "0644"
+          content: |
+{{ clusterapi_cluster_container_registry_cache_ca | indent(12, true) }}
+{% endif %}
 {% if clusterapi_cluster_openstack_cacert | d('') %}
         - path: /etc/certs/cacert.pem
           owner: root:root
@@ -229,7 +239,17 @@ spec:
           [host."{{ m.url }}"]
             capabilities = ["pull", "resolve"]
             override_path = true
+{% if clusterapi_cluster_container_registry_cache_ca | d('') %}
+            ca = "/etc/containerd/certs.d/mirrors-ca.pem"
+{% endif %}
 {% endfor %}
+{% if clusterapi_cluster_container_registry_cache_ca | d('') %}
+      - path: /etc/containerd/certs.d/mirrors-ca.pem
+        owner: root:root
+        permissions: "0644"
+        content: |
+{{ clusterapi_cluster_container_registry_cache_ca | indent(10, true) }}
+{% endif %}
 {% if clusterapi_cluster_openstack_cacert | d('') %}
       - path: /etc/certs/cacert.pem
         owner: root:root
@@ -362,6 +382,9 @@ metadata:
   name: {{ clusterapi_cluster_name }}
 spec:
   apiServer:
+{% if not clusterapi_cluster_openstack_api_server_floating_ip %}
+    enableFloatingIP: false
+{% endif %}
     managedLoadBalancer:
       enabled: true
       provider: {{ clusterapi_cluster_openstack_loadbalancer_provider }}
@@ -372,8 +395,12 @@ spec:
         delay: {{ clusterapi_cluster_openstack_loadbalancer_monitor_delay }}
         timeout: {{ clusterapi_cluster_openstack_loadbalancer_monitor_timeout }}
         maxRetries: {{ clusterapi_cluster_openstack_loadbalancer_monitor_max_retries }}
+{% if clusterapi_cluster_openstack_api_server_floating_ip %}
   externalNetwork:
     id: {{ clusterapi_cluster_openstack_external_network_id }}
+{% else %}
+  enableExternalNetwork: false
+{% endif %}
   identityRef:
     cloudName: {{ clusterapi_cluster_openstack_cloud_name }}
     name: {{ clusterapi_cluster_name }}-cloud-config

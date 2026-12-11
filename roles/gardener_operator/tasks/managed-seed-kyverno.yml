@@ -22,7 +22,7 @@
     binary_path: "{{ playbook_dir }}/.local/yake-helm"
     kubeconfig: "{{ (managed_seed_admin_kubeconfig.stdout | from_json).status.kubeconfig | b64decode | from_yaml }}"
     chart_ref: kyverno
-    chart_repo_url: https://kyverno.github.io/kyverno/
+    chart_repo_url: "{{ gardener_operator_kyverno_chart_repo_url }}"
     chart_version: "{{ gardener_operator_kyverno_version }}"
     create_namespace: true
     release_name: kyverno

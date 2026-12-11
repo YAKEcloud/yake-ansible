@@ -36,6 +36,23 @@
   environment: "{{ management_cluster_proxy_env }}"
   when: management_cluster_kind_method == "binary"
 
+- name: Find the mirror directories of removed upstreams
+  become: true
+  ansible.builtin.find:
+    paths: /var/lib/yake/kind-certs.d
+    file_type: directory
+    excludes: "{{ management_cluster_kind_registry_mirrors | map(attribute='upstream') | list }}"
+  register: _management_cluster_kind_stale_mirrors
+
+- name: Remove the mirror directories of removed upstreams
+  become: true
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _management_cluster_kind_stale_mirrors.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
 - name: Create the containerd mirror directories of the kind node
   become: true
   ansible.builtin.file:

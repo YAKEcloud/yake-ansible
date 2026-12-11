@@ -9,9 +9,11 @@ cd "$(dirname "$0")/.."
 hosts='ghcr\.io|quay\.io|docker\.io|gcr\.io|registry\.k8s\.io|pkg\.dev|github\.com|githubusercontent|amazonaws'
 url='(https?|oci)://[a-z0-9.-]+\.[a-z]{2,}([/:"'"'"' ]|$)'
 
-# The registry hosts that name an upstream of a mirror are not sources.
+# The registry hosts that name an upstream of a mirror are not sources. Only these fields
+# are removed, a URL on the same line is still checked.
 found="$(grep -rnEi "${url}|${hosts}" roles/*/tasks roles/*/templates \
-  | grep -vE "'host':|server = " || true)"
+  | sed -E "s/'host': '[^']*'//g; s/server = \"[^\"]*\"//g" \
+  | grep -Ei "${url}|${hosts}" || true)"
 
 if [ -n "${found}" ]; then
   echo "Hardcoded external hosts, move them to the role defaults:" >&2

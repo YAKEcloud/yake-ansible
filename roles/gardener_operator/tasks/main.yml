@@ -18,6 +18,18 @@
       set together (or both empty), and gardener_operator_proxy_host must be an IPv4 address (it is used as a /32 in a NetworkPolicy).
     quiet: true
 
+- name: Check the network of the managed seeds
+  ansible.builtin.assert:
+    that:
+      - item.network_id | d('') | length > 0
+      - item.router_id | d('') | length > 0
+      - item.workers_cidr | d('') | length > 0
+    fail_msg: "Managed seed {{ item.name }}: subnet_id needs network_id, router_id and workers_cidr (the CIDR of the subnet)."
+    quiet: true
+  loop: "{{ gardener_operator_managed_seeds | d([]) | selectattr('subnet_id', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Check for renamed certificate issuer variables
   ansible.builtin.assert:
     that:

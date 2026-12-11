@@ -93,8 +93,7 @@ def helm_images(helm, chart, version, repo=None):
     try:
         return manifest_images(run(*cmd, capture=True))
     except subprocess.CalledProcessError:
-        print(f"warning: cannot render {chart}, its images are not listed")
-        return set()
+        sys.exit(f"cannot render {chart}, the export would miss its images")
 
 
 KUBE_IMAGES = {
@@ -311,7 +310,6 @@ def export(args):
     for path, version in extension_charts(var).items():
         oci_charts.add(f"{registry}/gardener-project/{path}:v{version}")
     wanted = re.compile(args.include or "")
-    oci_charts = {c for c in oci_charts if wanted.search(c)}
     for chart in sorted(oci_charts):
         ref, _, version = chart.rpartition(":")
         images |= helm_images(args.helm, f"oci://{ref}", version)

@@ -53,7 +53,7 @@ scripts/airgap-mirror.py import /srv/yake-mirror --registry registry.example.com
 
 The import writes every image to `<registry>/<upstream host>/<path>`, for example `registry.example.com/quay.io/cilium/cilium`. Create a project per upstream host in the registry. Serve `files/` with any web server, for example nginx.
 
-Without a registry of your own (Harbor, Nexus), two containers on one host are enough. This is a minimal setup without access control and replication. Both serve TLS with a certificate whose CA you add to the `*_ca` variables and to the trust store of the control host (`update-ca-certificates`):
+Without a registry of your own (Harbor, Nexus), two containers on one host are enough. Their images (`docker.io/library/registry:3` and `docker.io/library/nginx:alpine`) are not part of the export. Load them on the host with `docker save` and `docker load`. This is a minimal setup without access control and replication. Both serve TLS with a certificate whose CA you add to the `*_ca` variables and to the trust store of the control host (`update-ca-certificates`):
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=mirror" \
@@ -99,7 +99,7 @@ The Gardener charts and the gardenlet come from `gardener_operator_image_registr
 
 ### Control host
 
-With the `docker` install method (default), the tools run as containers from `*_container_registry`. With the `binary` method they are downloaded from `*_download_url`. Python packages and Ansible collections are not touched by YAKE. Install them from an index of the site (`pip install --index-url`, `ansible-galaxy collection install -s`) or from a wheelhouse and a collection tarball. The control host trusts the CA of the file server through its system trust store.
+With the `docker` install method (default), the tools run as containers from `*_container_registry`. These containers do not trust the CA of the mirror, so a mirror with a private CA needs `yake_install_method: binary`, which is the tested setup. With the `binary` method they are downloaded from `*_download_url`. Python packages and Ansible collections are not touched by YAKE. Install them from an index of the site (`pip install --index-url`, `ansible-galaxy collection install -s`) or from a wheelhouse and a collection tarball. The control host trusts the CA of the file server through its system trust store.
 
 ### Cluster API
 
@@ -139,7 +139,7 @@ openstack router add subnet yake yake
 
 **Load balancers.** Without floating IPs, load balancers need the internal annotation, see below. Set the Octavia provider that works on your cloud with `clusterapi_cluster_lb_provider`.
 
-**Managed seeds and shoots.** Use an existing network instead of the one Gardener creates. For a managed seed set `network_id`, `subnet_id` and `router_id` (replaces `workers_cidr` and `subnet_pool`), and `loadbalancer_annotations` with the internal annotation, see `gardener_operator_managed_seeds` in the [defaults](https://github.com/YAKEcloud/yake-ansible/blob/main/roles/gardener_operator/defaults/main.yml). A shoot needs the same (`networks.id`, `networks.subnetId`, `router.id`, no `workers`), the `registry-mirror` extension with the mirrors of the site and its CA as an immutable secret (`immutable: true`, referenced in `resources`). The nodes need a route to the mirror, the DNS resolver and the OpenStack APIs, for example through the gateway of the site. Images of workloads must be in the mirror too.
+**Managed seeds and shoots.** Use an existing network instead of the one Gardener creates. For a managed seed set `network_id`, `subnet_id` and `router_id` (replaces `subnet_pool`) and `workers_cidr` as the CIDR of that subnet, and `loadbalancer_annotations` with the internal annotation, see `gardener_operator_managed_seeds` in the [defaults](https://github.com/YAKEcloud/yake-ansible/blob/main/roles/gardener_operator/defaults/main.yml). A shoot needs the same (`networks.id`, `networks.subnetId`, `router.id`, no `workers`), the `registry-mirror` extension with the mirrors of the site and its CA as an immutable secret (`immutable: true`, referenced in `resources`). The nodes need a route to the mirror, the DNS resolver and the OpenStack APIs, for example through the gateway of the site. Images of workloads must be in the mirror too.
 
 **Designate.** Gardener creates DNS records in the OpenStack DNS service (`openstack-designate`). The service and a zone for the garden domain must exist in the cloud.
 

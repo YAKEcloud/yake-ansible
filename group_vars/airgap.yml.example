@@ -59,7 +59,7 @@ gardenctl_install_download_url: https://files.example.com/gardenctl
 gardenctl_install_gardenlogin_download_url: https://files.example.com/gardenlogin
 management_cluster_kind_download_url: https://files.example.com/kind
 management_cluster_k3s_install_script_url: https://files.example.com/k3s-install
-management_cluster_k3s_release_url: https://files.example.com/k3s
+management_cluster_k3s_release_url: https://files.example.com/k3s/releases
 
 # === Charts ===
 gardener_operator_kyverno_chart_repo_url: https://files.example.com/charts/kyverno
@@ -90,7 +90,7 @@ gardener_operator_gardenlet_image_vector_overwrite: |
     repository: registry.example.com/europe-docker.pkg.dev/gardener-project/releases/gardener/node-agent
   caBundle:
     inline: |
-      {{ gardener_operator_managed_seeds_registry_mirrors_ca | indent(6) }}
+      {{ gardener_operator_managed_seeds_registry_mirrors_ca | indent(4) }}
 
 # === Cluster API ===
 # clusterctl reads the providers from local files, copy files/clusterapi of the mirror export to /var/lib/yake/clusterapi.

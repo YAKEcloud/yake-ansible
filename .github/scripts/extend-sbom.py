@@ -11,7 +11,9 @@ from urllib.parse import quote
 
 ANNOTATION = re.compile(
     r"# renovate: datasource=(\S+)(?: registryUrl=(\S+))? depName=(\S+)"
+    r"(?: extractVersion=(\S+))?"
 )
+EXTRACT = re.compile(r"\^(.*)\(\?<version>\.\+\)(.*)\$")
 VALUE = re.compile(r"""^\s*(?:ARG\s+)?[\w.-]+\s*[:=]\s*['"]?([^'"\s#]+)""")
 SAME_LINE = re.compile(r"""version: (\S+)\s+# renovate""")
 
@@ -49,9 +51,23 @@ def add(name, version, purl):
     )
 
 
-def add_dep(datasource, registry, dep, version):
+def release_tag(version, extract):
+    """Rebuild the release tag, since Renovate stores only the extracted version."""
+    if not extract:
+        return version if version.startswith("v") else f"v{version}"
+    m = EXTRACT.fullmatch(extract)
+    if not m:
+        raise SystemExit(f"unsupported extractVersion: {extract}")
+    prefix, suffix = m.groups()
+    # Like the management_cluster role, assume revision 1 of a release suffix.
+    suffix = "" if "+" in version else suffix.replace("\\d+", "1")
+    return re.sub(r"\\(.)", r"\1", f"{prefix}{version}{suffix}")
+
+
+def add_dep(datasource, registry, dep, version, extract=None):
     if datasource == "github-releases":
-        add(dep, version, f"pkg:github/{dep}@{quote(version)}")
+        tag = release_tag(version, extract)
+        add(dep, tag, f"pkg:github/{dep}@{quote(tag)}")
     elif datasource == "docker":
         add(*oci(f"{dep}:{version}"))
     elif datasource == "helm":
@@ -74,7 +90,7 @@ for path in tracked("roles", "group_vars", "images", ".github/workflows"):
             raise SystemExit(
                 f"{path}:{i + 1}: no version found for renovate annotation"
             )
-        add_dep(m[1], m[2], m[3], v[1])
+        add_dep(m[1], m[2], m[3], v[1], m[4])
 
 for path in tracked("requirements.yml"):
     text = Path(path).read_text(encoding="utf-8")

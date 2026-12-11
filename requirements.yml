@@ -7,6 +7,6 @@ collections:
   - name: openstack.cloud
     version: 2.7.0
   - name: kubernetes.core
-    version: 6.6.0
+    version: 7.0.0
   - name: community.crypto
     version: 3.6.0

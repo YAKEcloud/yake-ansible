@@ -476,7 +476,7 @@
     binary_path: "{{ playbook_dir }}/.local/yake-helm"
     release_name: metrics-server
     chart_ref: metrics-server
-    chart_repo_url: https://kubernetes-sigs.github.io/metrics-server/
+    chart_repo_url: "{{ clusterapi_cluster_metrics_server_chart_repo_url }}"
     chart_version: "{{ clusterapi_cluster_metrics_server_version }}"
     release_namespace: kube-system
     create_namespace: true

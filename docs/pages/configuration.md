@@ -234,8 +234,9 @@ The `gardener_operator` role deploys the Gardener Operator and configures the en
 | `gardener_operator_ops_toolbelt_version` | see defaults | Image tag of the ops-toolbelt for dashboard terminals. |
 | `gardener_operator_garden_cluster_admin_email` | `admin@example.com` | Email address for the Gardener dashboard admin. |
 | `gardener_operator_networking_type` | `cilium` | Default CNI for shoots: `cilium` or `calico`. |
-| `gardener_operator_image_registry` | `europe-docker.pkg.dev` | Registry the Gardener component images are pulled from. |
-| `gardener_operator_gardenlet_image_vector_overwrite` | `""` | Image vector overwrite for all gardenlets, for example to pull images from a private registry. |
+| `gardener_operator_image_registry` | `europe-docker.pkg.dev` | Registry the Gardener component images and charts are pulled from. For a site without internet see [Installation without internet](airgap.md). |
+| `gardener_operator_gardenlet_image_vector_overwrite` | `""` | Image vector overwrite for all gardenlets (internal seed and managed seeds), for example to pull images from a private registry. Its `caBundle` is distributed to the nodes of all shoots. For a site without internet see [Installation without internet](airgap.md#registry). |
+| `gardener_operator_cluster_dns_rewrite` | `false` | Let CoreDNS of the garden cluster resolve `identity`, `dashboard` and `api` of the garden domain to the ingress service. Needed if pods cannot reach an internal load balancer address (no hairpin). |
 | `gardener_operator_garden_dashboard_frontend_config` | `{}` | Frontend configuration of the Gardener dashboard, for example `externalTools` links on every shoot. Replaces the whole frontend block, see the [dashboard values](https://github.com/gardener/dashboard/blob/master/charts/gardener-dashboard/values.yaml). |
 | `gardener_operator_gardenlet_feature_gates` | `{}` | Feature gates for all gardenlets (internal seed and managed seeds). The gardener-apiserver gate `InPlaceNodeUpdates` (Alpha) is set by the role in the `Garden`; gardenlets do not have this gate. |
 | `gardener_operator_seed_block_cidrs` | `[169.254.169.254/32]` | CIDRs blocked in all shoot clusters via NetworkPolicy. |
@@ -478,6 +479,8 @@ Each entry in `gardener_operator_managed_seeds` creates a shoot cluster and regi
 | `loadbalancer_provider` | No | Load balancer provider (default: `amphora`). We recommend `ovn`. Alternatives: `haproxy`. It has to be listed in the `loadbalancer_providers` of the cloud profile. |
 | `serialize_image_pulls` | No | Whether the kubelets of the seed nodes pull images one at a time (Gardener default: `true`). `false` lets the pulls run in parallel, so that one slow image does not block all other pods of a node. |
 | `internal_domain` | No | Internal domain of the seed (default: `internal.<gardener_operator_garden_url>`). |
+| `network_id` / `subnet_id` / `router_id` | No | Use an existing network, subnet and router instead of creating them. `subnet_id` needs `network_id` and `router_id`, replaces `workers_cidr` and `subnet_pool`. The router needs an external gateway. |
+| `loadbalancer_annotations` | No | Annotations of the ingress load balancer service of the seed, for example `service.beta.kubernetes.io/openstack-internal-load-balancer: "true"`. |
 | `workers_cidr` | No | Worker subnet CIDR (default: `100.96.0.0/16`). Mutually exclusive with `subnet_pool`. |
 | `subnet_pool` | No | Allocate the worker subnet from an OpenStack subnet pool instead of using an explicit CIDR. |
 | `taints` | No | List of `{key, value}` taints of the seed (`value` optional). Only shoots that tolerate them are scheduled on the seed. Default: none. An empty list (`taints: []`) removes taints set earlier. Omitting the field leaves them in place. |

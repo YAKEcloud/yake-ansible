@@ -49,4 +49,4 @@ For production, we recommend a dedicated VM on OpenStack as control host, which 
 - Python 3.13 or later (required by the pinned `ansible-core`)
 - Docker (required for the default `docker` install method)
 - Network access to the OpenStack APIs
-- Network access to the internet (for pulling container images and Helm charts)
+- Network access to the internet (for pulling container images and Helm charts), or mirrors of these sources, see [Installation without internet](airgap.md)

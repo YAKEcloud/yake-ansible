@@ -153,8 +153,7 @@ spec:
       zones: {{ gardener_operator_openstack_zones | to_json }}
     settings:
       loadBalancerServices:
-        annotations:
-          loadbalancer.openstack.org/class: floatingPool
+        annotations: {{ gardener_operator_load_balancer_annotations | to_json }}
       verticalPodAutoscaler:
         enabled: true
       topologyAwareRouting:

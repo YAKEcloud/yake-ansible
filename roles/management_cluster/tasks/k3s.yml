@@ -30,7 +30,7 @@
     - name: Download k3s install script
       become: true
       ansible.builtin.get_url:
-        url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ _management_cluster_k3s_effective_version | urlencode }}/install.sh"
+        url: "{{ management_cluster_k3s_install_script_url }}/{{ _management_cluster_k3s_effective_version | urlencode }}/install.sh"
         dest: "{{ _management_cluster_k3s_tmp.path }}/install.sh"
         mode: "0700"
       environment: "{{ management_cluster_proxy_env }}"

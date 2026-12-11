@@ -1,0 +1,119 @@
+---
+# Installation without internet access, see docs/pages/airgap.md.
+# Copy the file to group_vars/airgap.yml and pass it after all.yml with -e @group_vars/airgap.yml.
+# files.example.com serves the directory files/ of the mirror export, registry.example.com is
+# the registry that received `airgap-mirror.py import`.
+
+# === Registry ===
+# Images and OCI charts are stored as <registry>/<upstream host>/<path>.
+gardener_operator_image_registry: registry.example.com/europe-docker.pkg.dev
+gardener_operator_backup_s3_registry: registry.example.com/ghcr.io
+
+gardener_operator_managed_seeds_registry_mirrors_ca: |
+  -----BEGIN CERTIFICATE-----
+  ...
+  -----END CERTIFICATE-----
+gardener_operator_extensions_registry_ca: "{{ gardener_operator_managed_seeds_registry_mirrors_ca }}"
+gardener_operator_managed_seeds_registry_mirrors:
+  - {upstream: docker.io, host: "https://registry.example.com/v2/docker.io", override_path: true, ca: true}
+  - {upstream: europe-docker.pkg.dev, host: "https://registry.example.com/v2/europe-docker.pkg.dev", override_path: true, ca: true}
+  - {upstream: gcr.io, host: "https://registry.example.com/v2/gcr.io", override_path: true, ca: true}
+  - {upstream: ghcr.io, host: "https://registry.example.com/v2/ghcr.io", override_path: true, ca: true}
+  - {upstream: quay.io, host: "https://registry.example.com/v2/quay.io", override_path: true, ca: true}
+  - {upstream: registry.k8s.io, host: "https://registry.example.com/v2/registry.k8s.io", override_path: true, ca: true}
+  - {upstream: reg.kyverno.io, host: "https://registry.example.com/v2/reg.kyverno.io", override_path: true, ca: true}
+
+# Mirrors of the nodes of the garden cluster, the same registry.
+clusterapi_cluster_container_registry_cache_dockerhub: https://registry.example.com/v2/docker.io
+clusterapi_cluster_container_registry_cache_pkg: https://registry.example.com/v2/europe-docker.pkg.dev
+clusterapi_cluster_container_registry_cache_gcr: https://registry.example.com/v2/gcr.io
+clusterapi_cluster_container_registry_cache_ghcr: https://registry.example.com/v2/ghcr.io
+clusterapi_cluster_container_registry_cache_quay: https://registry.example.com/v2/quay.io
+clusterapi_cluster_container_registry_cache_k8s: https://registry.example.com/v2/registry.k8s.io
+clusterapi_cluster_container_registry_cache_additional:
+  - {host: reg.kyverno.io, url: "https://registry.example.com/v2/reg.kyverno.io"}
+clusterapi_cluster_container_registry_cache_ca: "{{ gardener_operator_managed_seeds_registry_mirrors_ca }}"
+
+# Mirrors of the kind management cluster.
+management_cluster_kind_registry_mirrors:
+  - {upstream: registry.k8s.io, host: "https://registry.example.com/v2/registry.k8s.io", override_path: true}
+  - {upstream: quay.io, host: "https://registry.example.com/v2/quay.io", override_path: true}
+  - {upstream: ghcr.io, host: "https://registry.example.com/v2/ghcr.io", override_path: true}
+  - {upstream: gcr.io, host: "https://registry.example.com/v2/gcr.io", override_path: true}
+management_cluster_kind_registry_mirrors_ca: "{{ gardener_operator_managed_seeds_registry_mirrors_ca }}"
+# The kind node image is pulled by the Docker daemon of the control host.
+management_cluster_kind_cluster_image: registry.example.com/docker.io/kindest/node:v1.37.0
+
+# Images of the tools on the control host.
+helm_install_container_registry: registry.example.com/ghcr.io
+kubectl_install_container_registry: registry.example.com/ghcr.io
+clusterctl_install_container_registry: registry.example.com/ghcr.io
+gardenctl_install_container_registry: registry.example.com/ghcr.io
+management_cluster_kind_registry: registry.example.com/ghcr.io
+
+# === Files ===
+helm_install_download_url: https://files.example.com/helm
+kubectl_install_download_url: https://files.example.com/kubectl
+clusterctl_install_download_url: https://files.example.com/clusterctl
+gardenctl_install_download_url: https://files.example.com/gardenctl
+gardenctl_install_gardenlogin_download_url: https://files.example.com/gardenlogin
+management_cluster_kind_download_url: https://files.example.com/kind
+management_cluster_k3s_install_script_url: https://files.example.com/k3s-install
+management_cluster_k3s_release_url: https://files.example.com/k3s
+
+# === Charts ===
+gardener_operator_kyverno_chart_repo_url: https://files.example.com/charts/kyverno
+gardener_operator_dex_chart_repo_url: https://files.example.com/charts/dex
+clusterapi_cluster_calico_chart_repo_url: https://files.example.com/charts/calico
+clusterapi_cluster_metrics_server_chart_repo_url: https://files.example.com/charts/metrics-server
+clusterapi_cluster_cilium_chart_ref: oci://registry.example.com/quay.io/cilium/charts/cilium
+
+# === Network ===
+# Sites without public IPs: no floating IP for the API load balancer of the clusters.
+# The API is then reachable only inside the network, which the control host must be part of.
+# clusterapi_cluster_openstack_api_server_floating_ip: false
+# The same for the load balancers of the garden cluster (ingress of the virtual garden):
+# gardener_operator_load_balancer_annotations:
+#   service.beta.kubernetes.io/openstack-internal-load-balancer: "true"
+# Pods cannot always reach the address of a load balancer from inside the cluster. This resolves
+# identity, dashboard and api of the garden to the ingress service within the garden cluster.
+gardener_operator_cluster_dns_rewrite: true
+# Octavia provider of the load balancers, if the default of your cloud does not fit.
+# clusterapi_cluster_lb_provider: amphora
+
+# === Nodes of seeds and shoots ===
+# The nodes pull the gardener-node-agent image before the mirrors are configured on them, so it
+# has to point to the registry directly. The caBundle is installed on the nodes of all shoots.
+gardener_operator_gardenlet_image_vector_overwrite: |
+  images:
+  - name: gardener-node-agent
+    repository: registry.example.com/europe-docker.pkg.dev/gardener-project/releases/gardener/node-agent
+  caBundle:
+    inline: |
+      {{ gardener_operator_managed_seeds_registry_mirrors_ca | indent(6) }}
+
+# === Cluster API ===
+# clusterctl reads the providers from local files, copy files/clusterapi of the mirror export to /var/lib/yake/clusterapi.
+# Versions as pinned in roles/clusterapi_install/defaults/main.yml and by clusterctl.
+clusterapi_install_clusterctl_config:
+  # clusterctl asks the internet for a newer release on every call and waits for the timeout.
+  CLUSTERCTL_DISABLE_VERSIONCHECK: "true"
+  providers:
+    - {name: cluster-api, type: CoreProvider, url: "file:///var/lib/yake/clusterapi/cluster-api/v1.15.0/core-components.yaml"}
+    - {name: kubeadm, type: BootstrapProvider, url: "file:///var/lib/yake/clusterapi/bootstrap-kubeadm/v1.15.0/bootstrap-components.yaml"}
+    - {name: kubeadm, type: ControlPlaneProvider, url: "file:///var/lib/yake/clusterapi/control-plane-kubeadm/v1.15.0/control-plane-components.yaml"}
+    - {name: openstack, type: InfrastructureProvider, url: "file:///var/lib/yake/clusterapi/infrastructure-openstack/v0.15.2/infrastructure-components.yaml"}
+  cert-manager:
+    url: "file:///var/lib/yake/clusterapi/cert-manager/v1.21.3/cert-manager.yaml"
+    version: v1.21.3
+
+# === Time, DNS and certificates ===
+clusterapi_cluster_ntp_servers:
+  - ntp.example.com
+gardener_operator_ntp_servers: "{{ clusterapi_cluster_ntp_servers }}"
+gardener_operator_shoot_cert_service_issuer_type: acme
+gardener_operator_shoot_cert_service_acme_server: https://ca.example.com/acme/acme/directory
+gardener_operator_shoot_cert_service_acme_ca_certificates: "{{ gardener_operator_managed_seeds_registry_mirrors_ca }}"
+gardener_operator_shoot_cert_service_acme_precheck_nameservers: "10.0.0.53,10.0.0.54"
+# Alternative without ACME: issuer_type ca with gardener_operator_shoot_cert_service_ca_certificate and _ca_key.
+# With it, the dashboard needs the CA: gardener_operator_garden_dashboard_oidc_ca.

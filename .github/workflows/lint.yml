@@ -49,6 +49,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: ansible-lint
 
+      - name: external sources
+        if: ${{ !cancelled() }}
+        run: scripts/check-external-sources.sh
+
       - name: hadolint
         if: ${{ !cancelled() }}
         run: |

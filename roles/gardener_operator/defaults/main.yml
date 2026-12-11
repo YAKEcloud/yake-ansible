@@ -16,6 +16,10 @@ gardener_operator_ntp_servers: []
 gardener_operator_version: '1.156.0'
 # renovate: datasource=helm registryUrl=https://kyverno.github.io/kyverno/ depName=kyverno
 gardener_operator_kyverno_version: '3.10.0'
+# Chart sources. A mirror serves the same charts. The Gardener charts come from gardener_operator_image_registry.
+gardener_operator_kyverno_chart_repo_url: https://kyverno.github.io/kyverno/
+gardener_operator_dex_chart_repo_url: https://charts.dexidp.io
+gardener_operator_backup_s3_registry: ghcr.io
 gardener_operator_helm_values: {}
 
 # renovate: datasource=github-releases depName=dexidp/helm-charts extractVersion=^dex-(?<version>.+)$
@@ -56,6 +60,10 @@ gardener_operator_cluster_name: prod-garden
 # spread over nodes and zones).
 # Opt-in: once enabled, Gardener does not support disabling it again.
 gardener_operator_virtual_garden_high_availability: false
+# Resolve identity, dashboard and api of the garden inside the garden cluster to the ingress service of the virtual
+# garden (CoreDNS rewrite). Needed if pods cannot reach the address of a LoadBalancer service (hairpin).
+gardener_operator_cluster_dns_rewrite: false
+
 # Check at the end of the role that the dashboard login reaches Dex. Disable it if the Ansible host cannot reach
 # https://dashboard.<garden_url>.
 gardener_operator_login_check_enabled: true
@@ -63,6 +71,10 @@ gardener_operator_login_check_enabled: true
 gardener_operator_login_check_validate_certs: true
 # renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>.+)$
 gardener_operator_kubernetes_version: '1.37.4'
+# Annotations of the LoadBalancer services of the garden cluster (ingress of the virtual garden and of the internal seed).
+# For load balancers without floating IP use {service.beta.kubernetes.io/openstack-internal-load-balancer: "true"}.
+gardener_operator_load_balancer_annotations:
+  loadbalancer.openstack.org/class: floatingPool
 gardener_operator_image_registry: "europe-docker.pkg.dev"
 # renovate: datasource=docker depName=europe-docker.pkg.dev/gardener-project/releases/gardener/ops-toolbelt
 gardener_operator_ops_toolbelt_version: '0.57.0'
@@ -72,7 +84,8 @@ gardener_operator_ops_toolbelt_version: '0.57.0'
 gardener_operator_nodes_cidr: ""
 
 # Optional: Override the gardenlet image vector, e.g. to pull images from a private registry.
-# The value is injected verbatim into Gardenlet.spec.deployment.helm.imageVectorOverwrite.
+# The value is injected verbatim into the deployment of the gardenlets (internal seed and managed seeds).
+# A caBundle in it is distributed to the nodes of all shoots of the seed, see docs/pages/airgap.md.
 # Jinja2 expressions are resolved, so you can reference other variables here.
 gardener_operator_gardenlet_image_vector_overwrite: ""
 # gardener_operator_gardenlet_image_vector_overwrite: |
@@ -283,6 +296,9 @@ gardener_operator_cloudprofiles:
 gardener_operator_seed_block_cidrs:
   - 169.254.169.254/32
 
+# PEM bundle of the CA of the registry that serves the OCI charts of the extensions (gardener_operator_image_registry).
+# The operator pulls these charts itself and does not use the mirrors of the nodes. Empty uses the system trust.
+gardener_operator_extensions_registry_ca: ""
 gardener_operator_managed_seeds_registry_mirrors_ca: ""
 gardener_operator_managed_seeds_registry_mirrors: []
 # - upstream: docker.io
@@ -309,8 +325,16 @@ gardener_operator_managed_seeds:
     # internal_domain: foo.example.com
     # Optional: load balancer provider (default: amphora); alternatives: haproxy, ovn
     # loadbalancer_provider: amphora
+    # Optional: annotations of the LoadBalancer services of the seed (ingress), e.g. an internal load balancer without floating IP
+    # loadbalancer_annotations:
+    #   service.beta.kubernetes.io/openstack-internal-load-balancer: "true"
     # Optional: pull images in parallel on the seed nodes (Gardener default: true, one at a time)
     # serialize_image_pulls: false
+    # Optional: existing network, subnet and router (default: Gardener creates them, with a router to the floating pool).
+    # The router needs an external gateway. For an air-gapped site disable SNAT on it, see docs/pages/airgap.md.
+    # network_id: "network-uuid"
+    # subnet_id: "subnet-uuid"   # needs network_id and router_id, replaces workers_cidr and subnet_pool
+    # router_id: "router-uuid"
     # Optional: use an explicit worker CIDR (default: 100.96.0.0/16)
     # workers_cidr: "100.96.0.0/16"
     # Optional: use a subnet pool instead of an explicit CIDR (mutually exclusive with workers_cidr)

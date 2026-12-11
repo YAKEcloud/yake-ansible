@@ -4,7 +4,7 @@
     binary_path: "{{ playbook_dir }}/.local/yake-helm"
     release_name: calico
     chart_ref: tigera-operator
-    chart_repo_url: https://docs.tigera.io/calico/charts
+    chart_repo_url: "{{ clusterapi_cluster_calico_chart_repo_url }}"
     chart_version: "{{ clusterapi_cluster_calico_version }}"
     release_namespace: tigera-operator
     create_namespace: true

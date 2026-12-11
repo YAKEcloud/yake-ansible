@@ -17,6 +17,12 @@ clusterapi_cluster_container_registry_cache_gcr: https://registry.osism.cloud/v2
 clusterapi_cluster_container_registry_cache_ghcr: https://registry.osism.cloud/v2/ghcr
 clusterapi_cluster_container_registry_cache_quay: https://registry.osism.cloud/v2/quay
 clusterapi_cluster_container_registry_cache_k8s: https://registry.osism.cloud/v2/k8s
+# PEM bundle of the CA of the mirrors, empty if their certificates are publicly trusted.
+# Further registries that are mirrored, a list of host and url like the variables above.
+# clusterapi_cluster_container_registry_cache_additional:
+#   - {host: reg.kyverno.io, url: "https://registry.example.com/v2/reg.kyverno.io"}
+clusterapi_cluster_container_registry_cache_additional: []
+clusterapi_cluster_container_registry_cache_ca: ""
 
 # NTP servers for the nodes (chrony). Empty keeps the image defaults.
 clusterapi_cluster_ntp_servers: []
@@ -60,6 +66,9 @@ clusterapi_cluster_openstack_cloud:
   interface: "public"
   identity_api_version: 3
   auth_type: "v3applicationcredential"
+# false: the API load balancer gets no floating IP and the cluster no external network, the API is
+# reachable only inside the network (for sites without public IPs, see docs/pages/airgap.md).
+clusterapi_cluster_openstack_api_server_floating_ip: true
 clusterapi_cluster_openstack_loadbalancer_provider: ovn
 # Restrict access to the API server load balancer. Unset or empty allows all sources. If set, include
 # the management cluster, the Ansible host and the garden cluster nodes, or they lose access.
@@ -141,6 +150,10 @@ clusterapi_cluster_network: cilium
 
 # renovate: datasource=docker depName=quay.io/cilium/charts/cilium
 clusterapi_cluster_cilium_version: '1.20.5'
+# Chart sources. A mirror serves the same charts, an OCI reference or a classic chart repository.
+clusterapi_cluster_cilium_chart_ref: oci://quay.io/cilium/charts/cilium
+clusterapi_cluster_calico_chart_repo_url: https://docs.tigera.io/calico/charts
+clusterapi_cluster_metrics_server_chart_repo_url: https://kubernetes-sigs.github.io/metrics-server/
 clusterapi_cluster_cilium_helm_values:
   policyCIDRMatchMode: nodes
   ipam:

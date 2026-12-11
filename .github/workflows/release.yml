@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.release == 'true' && steps.tag.outputs.name || '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -65,3 +67,15 @@ jobs:
           .github/scripts/build-release-notes.sh "$TAG" "$PREVIOUS" "$GITHUB_SHA" > notes.md
           [ "$(stat -c %s notes.md)" -le 120000 ] || truncate -s 120000 notes.md
           gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md
+
+  sbom:
+    needs: release
+    if: needs.release.outputs.tag != ''
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    uses: ./.github/workflows/sbom.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}

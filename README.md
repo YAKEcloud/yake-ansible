@@ -32,6 +32,10 @@
   <a href="https://yake.cloud">yake.cloud</a>
 </p>
 
+<p align="center">
+  <img src="docs/pages/assets/eu-funding.png" alt="Funded by the European Union, NextGenerationEU. Supported by the Federal Ministry for Economic Affairs and Energy on the basis of a decision by the German Bundestag" width="400">
+</p>
+
 ---
 
 yake-ansible automates the deployment of a Gardener-based Kubernetes platform on OpenStack. It provisions a local management cluster, initializes Cluster API with the OpenStack provider, creates a dedicated garden cluster, and installs the Gardener Operator with cloud profiles, managed seeds, and all required extensions.

@@ -9,6 +9,10 @@ docs_dir = "pages"
 extra_css = ["assets/extra.css"]
 extra_javascript = ["assets/site.js"]
 copyright = """
+<span class="yake-footer-logos">
+<a href="https://next-generation-eu.europa.eu/index_en"><img class="eu" src="/assets/eu-funding.png" alt="Funded by the European Union, NextGenerationEU. Supported by the Federal Ministry for Economic Affairs and Energy on the basis of a decision by the German Bundestag"></a>
+<a href="https://alasca.cloud/"><img class="alasca" src="/assets/ALASCA-Logo-black-claim-EN.svg#only-light" alt="ALASCA"><img class="alasca" src="/assets/ALASCA-Logo-white-claim-EN.svg#only-dark" alt="ALASCA"></a>
+</span>
 &copy; 2024-<span data-year>2026</span> 23 Technologies GmbH &middot;
 <a href="/legals/">Legals</a> &middot;
 <a href="/privacy-policy/">Privacy policy</a>

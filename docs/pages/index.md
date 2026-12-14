@@ -45,7 +45,31 @@ The result is a fully operational Gardener installation that can manage Kubernet
 
 </div>
 
+<div class="yake-funding" markdown>
+
+<div markdown>
+
+## Funded by the European Union
+
+YAKE is funded by the European Union as part of [NextGenerationEU](https://next-generation-eu.europa.eu/index_en), the EU's recovery instrument, and supported by the [Federal Ministry for Economic Affairs and Energy](https://www.bmwe.de/) on the basis of a decision by the German Bundestag.
+
+</div>
+
+<div markdown>
+
+![Funded by the European Union, NextGenerationEU. Supported by the Federal Ministry for Economic Affairs and Energy on the basis of a decision by the German Bundestag](assets/eu-funding.png){ width="420" }
+
+</div>
+
+</div>
+
 <div class="yake-alasca" markdown>
+
+<div markdown>
+
+[![ALASCA](assets/ALASCA-Logo-black-claim-EN.svg#only-light){ width="330" }![ALASCA](assets/ALASCA-Logo-white-claim-EN.svg#only-dark){ width="330" }](https://alasca.cloud/)
+
+</div>
 
 <div markdown>
 
@@ -54,12 +78,6 @@ The result is a fully operational Gardener installation that can manage Kubernet
 In January 2024, YAKE found its new home at [ALASCA](https://alasca.cloud/), a non-profit organisation for the development of operational, open cloud infrastructures. ALASCA builds open source tools that make it easier to run customised cloud infrastructures, shares its knowledge, for example in the ALASCA Tech Talks, and drives digital sovereignty in Germany and Europe together with a strong community.
 
 [Visit alasca.cloud](https://alasca.cloud/){ .md-button }
-
-</div>
-
-<div markdown>
-
-[![ALASCA](assets/ALASCA-Logo-black-claim-EN.svg#only-light){ width="400" }![ALASCA](assets/ALASCA-Logo-white-claim-EN.svg#only-dark){ width="400" }](https://alasca.cloud/)
 
 </div>
 

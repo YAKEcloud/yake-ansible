@@ -216,7 +216,7 @@ html:has(.yake-hero) {
 
 .yake-alasca {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr;
   gap: 3rem;
   align-items: center;
   margin: 2rem 0;
@@ -231,17 +231,70 @@ html:has(.yake-hero) {
 
 .yake-alasca img {
   display: block;
-  margin: -2.75rem auto;
+  max-width: 100%;
+  margin: -2.8rem auto;
+}
+
+.yake-funding {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3rem;
+  align-items: center;
+  margin: 2rem 0;
+  padding: 2rem 2.5rem;
+  border-radius: 0.8rem;
+  background: var(--md-accent-fg-color--transparent);
+}
+
+.yake-funding h2 {
+  margin-top: 0;
+}
+
+.yake-funding img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 0.05rem solid var(--md-default-fg-color--lighter);
+  border-radius: 0.4rem;
+  box-shadow: 0 0.4rem 1.5rem rgba(0, 0, 0, 0.15);
+}
+
+.md-copyright {
+  flex: 1;
+}
+
+.yake-footer-logos {
+  float: right;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 1rem;
+}
+
+.yake-footer-logos img {
+  display: block;
+  width: auto;
+}
+
+.yake-footer-logos .eu {
+  height: 3rem;
+}
+
+.yake-footer-logos .alasca {
+  height: 4.2rem;
+  margin: -0.6rem -0.45rem;
 }
 
 @media (max-width: 44.9375em) {
-  .yake-alasca {
+  .yake-alasca,
+  .yake-funding {
     grid-template-columns: 1fr;
     gap: 1.5rem;
     padding: 1.5rem;
   }
 
-  .yake-alasca > div:last-child {
+  .yake-alasca > div:first-child,
+  .yake-funding > div:last-child {
     text-align: center;
   }
 }

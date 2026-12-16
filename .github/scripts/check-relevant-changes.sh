@@ -79,7 +79,7 @@ only_ignored() {
 
     pattern="${patterns[${f}]}"
     while IFS= read -r line; do
-      echo "${line}" | grep -qE "${pattern}" || return 1
+      grep -qE "${pattern}" <<< "${line}" || return 1
     done <<< "${changed_lines}"
   done
   return 0

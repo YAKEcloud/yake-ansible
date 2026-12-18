@@ -149,7 +149,7 @@ clusterapi_cluster_extra: {}
 clusterapi_cluster_network: cilium
 
 # renovate: datasource=docker depName=quay.io/cilium/charts/cilium
-clusterapi_cluster_cilium_version: '1.20.5'
+clusterapi_cluster_cilium_version: '1.20.6'
 # Chart sources. A mirror serves the same charts, an OCI reference or a classic chart repository.
 clusterapi_cluster_cilium_chart_ref: oci://quay.io/cilium/charts/cilium
 clusterapi_cluster_calico_chart_repo_url: https://docs.tigera.io/calico/charts
